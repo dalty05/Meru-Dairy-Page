@@ -1,16 +1,19 @@
 <template>
   <div id="app">
-    <!-- Loading state to prevent flash -->
-    <div v-if="isLoading" class="app-loading">
-      <div class="loading-spinner"></div>
-    </div>
-    
-    <!-- Main content -->
-    <template v-else>
-      <Navbar v-show="!isAdminRoute" />
-      <router-view />
-      <Footer v-show="!isAdminRoute" />
-    </template>
+    <!-- ✅ Fade transition wrapper -->
+    <Transition name="fade" mode="out-in">
+      <!-- Loading state -->
+      <div v-if="isLoading" key="loading" class="app-loading">
+        <div class="loading-spinner"></div>
+      </div>
+      
+      <!-- Main content -->
+      <div v-else key="content" class="app-content">
+        <Navbar v-show="!isAdminRoute" />
+        <router-view />
+        <Footer v-show="!isAdminRoute" />
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -32,18 +35,15 @@ export default {
     const isLoading = ref(true)
     const isAdminRoute = ref(false)
 
-    // Check if current path is an admin route
     const checkAdminRoute = (path) => {
       const adminPrefixes = ['/admin', '/partner', '/tour-manager']
       return adminPrefixes.some(prefix => path.startsWith(prefix))
     }
 
-    // Update admin route status
     const updateAdminStatus = (path) => {
       isAdminRoute.value = checkAdminRoute(path)
     }
 
-    // Watch for route changes
     watch(
       () => route.path,
       (newPath) => {
@@ -52,19 +52,15 @@ export default {
       { immediate: true }
     )
 
-    // Handle initial load
     onMounted(async () => {
-      // Set initial admin status
       updateAdminStatus(route.path)
-      
-      // Wait for router to be ready
       await router.isReady()
-      
-      // Allow the app to render
       await nextTick()
       
-      // Hide loading state
-      isLoading.value = false
+      // ✅ Small delay for smoother transition
+      setTimeout(() => {
+        isLoading.value = false
+      }, 200)
     })
 
     return {
@@ -76,7 +72,6 @@ export default {
 </script>
 
 <style>
-/* Reset and base styles */
 * {
   margin: 0;
   padding: 0;
@@ -92,6 +87,24 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+.app-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  flex: 1;
+}
+
+/* ✅ Fade Transition */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.4s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 
 /* Loading state */

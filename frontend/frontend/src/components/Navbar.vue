@@ -85,7 +85,7 @@
               </button>
             </template>
             <template v-else>
-              <!-- ✅ Changed to router-link to existing login page -->
+              <!--   Changed to router-link to existing login page -->
               <router-link to="/admin/login" @click="closeMenu" class="dropdown-item">
                 <i class="fas fa-lock"></i> Admin Login
               </router-link>

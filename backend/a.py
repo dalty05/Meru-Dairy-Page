@@ -77,8 +77,8 @@ def list_roles():
                 role.id,
                 role.name,
                 role.description[:30] + "..." if role.description and len(role.description) > 30 else (role.description or ""),
-                "✅" if role.is_system else "❌",
-                "✅" if role.is_active else "❌",
+                "✓"  if role.is_system else " ",
+                "✓"  if role.is_active else " ",
                 user_count,
                 comp_count
             ])
@@ -102,7 +102,7 @@ def list_components():
                 comp.key,
                 comp.label,
                 comp.section or "Uncategorized",
-                "✅" if comp.is_active else "❌",
+                "✓"  if comp.is_active else " ",
                 role_count
             ])
         
@@ -120,7 +120,7 @@ def list_role_components(role_identifier):
             role = Role.query.filter_by(name=role_identifier).first()
         
         if not role:
-            print(f"❌ Role '{role_identifier}' not found")
+            print(f"  Role '{role_identifier}' not found")
             return
         
         print_header(f"📋 COMPONENTS FOR ROLE: {role.name} (ID: {role.id})")
@@ -153,7 +153,7 @@ def find_component(component_key):
     with app.app_context():
         component = DashboardComponent.query.filter_by(key=component_key).first()
         if not component:
-            print(f"❌ Component '{component_key}' not found")
+            print(f"  Component '{component_key}' not found")
             return
         
         print_header(f"🔍 ROLES WITH COMPONENT: {component.label} ({component.key})")
@@ -170,8 +170,8 @@ def find_component(component_key):
                 rows.append([
                     role.id,
                     role.name,
-                    "✅" if role.is_system else "❌",
-                    "✅" if role.is_active else "❌",
+                    "✓"  if role.is_system else " ",
+                    "✓"  if role.is_active else " ",
                     user_count
                 ])
         
@@ -192,13 +192,13 @@ def add_component(role_identifier, component_key):
             role = Role.query.filter_by(name=role_identifier).first()
         
         if not role:
-            print(f"❌ Role '{role_identifier}' not found")
+            print(f"  Role '{role_identifier}' not found")
             return
         
         # Find component
         component = DashboardComponent.query.filter_by(key=component_key).first()
         if not component:
-            print(f"❌ Component '{component_key}' not found")
+            print(f"  Component '{component_key}' not found")
             return
         
         # Check if already assigned
@@ -219,7 +219,7 @@ def add_component(role_identifier, component_key):
         db.session.add(new_rc)
         db.session.commit()
         
-        print(f"✅ Added component '{component_key}' to role '{role.name}'")
+        print(f"  Added component '{component_key}' to role '{role.name}'")
 
 def remove_component(role_identifier, component_key):
     """Remove a component from a role"""
@@ -232,13 +232,13 @@ def remove_component(role_identifier, component_key):
             role = Role.query.filter_by(name=role_identifier).first()
         
         if not role:
-            print(f"❌ Role '{role_identifier}' not found")
+            print(f"  Role '{role_identifier}' not found")
             return
         
         # Find component
         component = DashboardComponent.query.filter_by(key=component_key).first()
         if not component:
-            print(f"❌ Component '{component_key}' not found")
+            print(f"  Component '{component_key}' not found")
             return
         
         # Check if assigned
@@ -255,7 +255,7 @@ def remove_component(role_identifier, component_key):
         db.session.delete(existing)
         db.session.commit()
         
-        print(f"✅ Removed component '{component_key}' from role '{role.name}'")
+        print(f"  Removed component '{component_key}' from role '{role.name}'")
 
 def delete_component(component_key, force=False):
     """Delete a component and all its assignments from the system"""
@@ -263,7 +263,7 @@ def delete_component(component_key, force=False):
         # Find component
         component = DashboardComponent.query.filter_by(key=component_key).first()
         if not component:
-            print(f"❌ Component '{component_key}' not found")
+            print(f"  Component '{component_key}' not found")
             return
         
         print_header(f"🗑️ DELETE COMPONENT: {component.label} ({component.key})")
@@ -284,7 +284,7 @@ def delete_component(component_key, force=False):
             for role_name in roles_with_component:
                 print(f"  - {role_name}")
         else:
-            print("\n✅ No roles have this component assigned")
+            print("\n  No roles have this component assigned")
         
         if not force:
             print("\nOptions:")
@@ -293,19 +293,19 @@ def delete_component(component_key, force=False):
             choice = input("\nAre you sure you want to delete this component? (yes/no): ").strip().lower()
             
             if choice != 'yes':
-                print("❌ Deletion cancelled")
+                print("  Deletion cancelled")
                 return
         
         # Delete all assignments first
         for rc in assignments:
             db.session.delete(rc)
-            print(f"  ✅ Removed assignment from role: {Role.query.get(rc.role_id).name}")
+            print(f"    Removed assignment from role: {Role.query.get(rc.role_id).name}")
         
         # Delete the component
         db.session.delete(component)
         db.session.commit()
         
-        print(f"\n✅ Component '{component_key}' has been permanently deleted")
+        print(f"\n  Component '{component_key}' has been permanently deleted")
         print(f"   Removed {len(assignments)} role assignments")
 
 def batch_delete_components():
@@ -351,7 +351,7 @@ def batch_delete_components():
                         db.session.delete(rc)
                     db.session.delete(comp)
                 db.session.commit()
-                print(f"✅ Deleted ALL {len(comp_list)} components")
+                print(f"  Deleted ALL {len(comp_list)} components")
             else:
                 print("Cancelled")
             return
@@ -386,7 +386,7 @@ def batch_delete_components():
                     db.session.delete(rc)
                 db.session.delete(comp)
             db.session.commit()
-            print(f"✅ Deleted {len(selected)} components")
+            print(f"  Deleted {len(selected)} components")
         else:
             print("Cancelled")
 
@@ -405,7 +405,7 @@ def cleanup_orphaned():
                 orphaned.append(rc)
         
         if not orphaned:
-            print("✅ No orphaned assignments found")
+            print("  No orphaned assignments found")
             return
         
         print(f"Found {len(orphaned)} orphaned assignment(s)")
@@ -418,7 +418,7 @@ def cleanup_orphaned():
             for rc in orphaned:
                 db.session.delete(rc)
             db.session.commit()
-            print(f"✅ Deleted {len(orphaned)} orphaned assignments")
+            print(f"  Deleted {len(orphaned)} orphaned assignments")
         else:
             print("Cancelled")
 
@@ -433,7 +433,7 @@ def show_role_users(role_identifier):
             role = Role.query.filter_by(name=role_identifier).first()
         
         if not role:
-            print(f"❌ Role '{role_identifier}' not found")
+            print(f"  Role '{role_identifier}' not found")
             return
         
         print_header(f"👥 USERS ASSIGNED TO: {role.name}")
@@ -450,7 +450,7 @@ def show_role_users(role_identifier):
                 user.id,
                 user.email,
                 user.full_name,
-                "✅" if user.is_active else "❌",
+                "✓"  if user.is_active else " ",
                 user.created_at.strftime("%Y-%m-%d %H:%M") if user.created_at else "N/A"
             ])
         
@@ -539,12 +539,12 @@ def interactive_mode():
                 try:
                     cmd_func()
                 except Exception as e:
-                    print(f"❌ Error: {e}")
+                    print(f"  Error: {e}")
             else:
                 print("Goodbye!")
                 break
         else:
-            print("❌ Invalid option. Please try again.")
+            print("  Invalid option. Please try again.")
 
 def main():
     """Main entry point"""
@@ -585,7 +585,7 @@ def main():
     elif command == "stats":
         show_stats()
     else:
-        print(f"❌ Unknown command: {command}")
+        print(f"  Unknown command: {command}")
         print(__doc__)
 
 if __name__ == "__main__":

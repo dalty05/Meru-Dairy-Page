@@ -1,173 +1,176 @@
+<!-- frontend/src/components/partner/PartnerReferralLinks.vue -->
 <template>
-  <div class="partner-layout">
+  <div class="partner-referral-links">
+    <!-- Page Header -->
+    <div class="page-header">
+      <div class="header-left">
+        <h1><i class="fas fa-link"></i> Referral Links</h1>
+      </div>
+      <div class="header-actions">
+        <button class="btn-primary" @click="openCreateModal">
+          <i class="fas fa-plus"></i> Create Link
+        </button>
+      </div>
+    </div>
 
-    <!-- Main Content -->
-    <main class="partner-main">
-      <!-- Page Header -->
-      <div class="page-header">
-        <div class="header-left">
-          <button class="sidebar-toggle" @click="toggleSidebar">
-            <i class="fas fa-bars"></i>
-          </button>
-          <h1><i class="fas fa-link"></i> Referral Links</h1>
+    <!-- Page Content -->
+    <div class="page-content">
+      <!-- Stats Overview -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon blue"><i class="fas fa-link"></i></div>
+          <div class="stat-info">
+            <h3>{{ links.length }}</h3>
+            <p>Total Links</p>
+          </div>
         </div>
-        <div class="header-actions">
-          <button class="btn-primary" @click="openCreateModal">
-            <i class="fas fa-plus"></i> Create Link
-          </button>
+        <div class="stat-card">
+          <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+          <div class="stat-info">
+            <h3>{{ activeLinks }}</h3>
+            <p>Active Links</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon orange"><i class="fas fa-mouse-pointer"></i></div>
+          <div class="stat-info">
+            <h3>{{ totalClicks }}</h3>
+            <p>Total Clicks</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon purple"><i class="fas fa-chart-line"></i></div>
+          <div class="stat-info">
+            <h3>{{ totalConversions }}</h3>
+            <p>Conversions</p>
+          </div>
         </div>
       </div>
 
-      <!-- Page Content -->
-      <div class="page-content">
-        <!-- Stats Overview -->
-        <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-icon blue"><i class="fas fa-link"></i></div>
-            <div class="stat-info">
-              <h3>{{ links.length }}</h3>
-              <p>Total Links</p>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
-            <div class="stat-info">
-              <h3>{{ activeLinks }}</h3>
-              <p>Active Links</p>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon orange"><i class="fas fa-mouse-pointer"></i></div>
-            <div class="stat-info">
-              <h3>{{ totalClicks }}</h3>
-              <p>Total Clicks</p>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon purple"><i class="fas fa-chart-line"></i></div>
-            <div class="stat-info">
-              <h3>{{ totalConversions }}</h3>
-              <p>Conversions</p>
-            </div>
-          </div>
+      <!-- Search and Filter -->
+      <div class="search-section">
+        <div class="search-box">
+          <i class="fas fa-search"></i>
+          <input 
+            type="text" 
+            v-model="searchQuery" 
+            placeholder="Search links by name or campaign..."
+          />
         </div>
-
-        <!-- Search and Filter -->
-        <div class="search-section">
-          <div class="search-box">
-            <i class="fas fa-search"></i>
-            <input 
-              type="text" 
-              v-model="searchQuery" 
-              placeholder="Search links by name or campaign..."
-            />
-          </div>
-          <div class="filter-options">
-            <select v-model="statusFilter" class="filter-select">
-              <option value="">All Status</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </div>
+        <div class="filter-options">
+          <select v-model="statusFilter" class="filter-select">
+            <option value="">All Status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
         </div>
+      </div>
 
-        <!-- Loading -->
-        <div v-if="loading" class="loading-state">
-          <div class="loading-spinner"></div>
-          <p>Loading your links...</p>
-        </div>
+      <!-- Info Banner -->
+      <div class="info-banner">
+        <i class="fas fa-info-circle"></i>
+        <span>
+          All referral links redirect to: 
+          <strong>{{ fixedDestinationUrl }}</strong>
+        </span>
+      </div>
 
-        <!-- Links Table -->
-        <div v-else class="table-container">
-          <table class="links-table">
-            <thead>
-              <tr>
-                <th>Link Name</th>
-                <th>Link Code</th>
-                <th>Campaign</th>
-                <th>Stats</th>
-                <th>Status</th>
-                <th>Created</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="link in paginatedLinks" :key="link.id">
-                <td>
-                  <div class="link-name">
-                    <strong>{{ link.name }}</strong>
-                  </div>
-                </td>
-                <td>
-                  <div class="link-code-cell">
-                    <code>{{ link.link_code }}</code>
-                    <button @click="copyLinkCode(link.link_code)" class="copy-btn-small" title="Copy code">
-                      <i class="fas fa-copy"></i>
-                    </button>
-                  </div>
-                </td>
-                <td>
-                  <span class="campaign-name">{{ link.campaign_name || '—' }}</span>
-                </td>
-                <td>
-                  <div class="stats-badge">
-                    <span><i class="fas fa-mouse-pointer"></i> {{ link.total_clicks || 0 }}</span>
-                    <span><i class="fas fa-users"></i> {{ link.unique_clicks || 0 }}</span>
-                    <span><i class="fas fa-chart-line"></i> {{ link.conversions || 0 }}</span>
-                  </div>
-                </td>
-                <td>
-                  <span :class="['status-badge', link.is_active ? 'active' : 'inactive']">
-                    {{ link.is_active ? 'Active' : 'Inactive' }}
-                  </span>
-                </td>
-                <td>
-                  <span class="date-text">{{ formatDate(link.created_at) }}</span>
-                </td>
-                <td>
-                  <div class="action-buttons">
-                    <button @click="copyFullLink(link)" class="action-btn copy" title="Copy full link">
-                      <i class="fas fa-copy"></i>
-                    </button>
-                    <button @click="toggleLinkStatus(link)" class="action-btn" :class="link.is_active ? 'suspend' : 'activate'" 
-                            :title="link.is_active ? 'Deactivate' : 'Activate'">
-                      <i :class="link.is_active ? 'fas fa-pause' : 'fas fa-play'"></i>
-                    </button>
-                    <button @click="openEditModal(link)" class="action-btn edit" title="Edit">
-                      <i class="fas fa-edit"></i>
-                    </button>
-                    <button @click="deleteLink(link.id)" class="action-btn delete" title="Delete">
-                      <i class="fas fa-trash-alt"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-              <tr v-if="filteredLinks.length === 0">
-                <td colspan="7" class="no-results">
-                  <i class="fas fa-link"></i>
-                  <p>No referral links found</p>
-                  <button @click="openCreateModal" class="btn-primary">
-                    Create Your First Link
+      <!-- Loading -->
+      <div v-if="loading" class="loading-state">
+        <div class="loading-spinner"></div>
+        <p>Loading your links...</p>
+      </div>
+
+      <!-- Links Table -->
+      <div v-else class="table-container">
+        <table class="links-table">
+          <thead>
+            <tr>
+              <th>Link Name</th>
+              <th>Link Code</th>
+              <th>Campaign</th>
+              <th>Stats</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="link in paginatedLinks" :key="link.id">
+              <td>
+                <div class="link-name">
+                  <strong>{{ link.name }}</strong>
+                </div>
+              </td>
+              <td>
+                <div class="link-code-cell">
+                  <code>{{ link.link_code }}</code>
+                  <button @click="copyLinkCode(link.link_code)" class="copy-btn-small" title="Copy code">
+                    <i class="fas fa-copy"></i>
                   </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Pagination -->
-        <div class="pagination" v-if="filteredLinks.length > 0">
-          <button @click="prevPage" :disabled="currentPage === 1" class="page-btn">
-            <i class="fas fa-chevron-left"></i> Previous
-          </button>
-          <span class="page-info">Page {{ currentPage }} of {{ totalPages }}</span>
-          <span class="items-info">{{ filteredLinks.length }} total links</span>
-          <button @click="nextPage" :disabled="currentPage === totalPages" class="page-btn">
-            Next <i class="fas fa-chevron-right"></i>
-          </button>
-        </div>
+                </div>
+              </td>
+              <td>
+                <span class="campaign-name">{{ link.campaign_name || '—' }}</span>
+              </td>
+              <td>
+                <div class="stats-badge">
+                  <span><i class="fas fa-mouse-pointer"></i> {{ link.total_clicks || 0 }}</span>
+                  <span><i class="fas fa-users"></i> {{ link.unique_clicks || 0 }}</span>
+                  <span><i class="fas fa-chart-line"></i> {{ link.conversions || 0 }}</span>
+                </div>
+              </td>
+              <td>
+                <span :class="['status-badge', link.is_active ? 'active' : 'inactive']">
+                  {{ link.is_active ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td>
+                <span class="date-text">{{ formatDate(link.created_at) }}</span>
+              </td>
+              <td>
+                <div class="action-buttons">
+                  <button @click="copyFullLink(link)" class="action-btn copy" title="Copy full link">
+                    <i class="fas fa-copy"></i>
+                  </button>
+                  <button @click="toggleLinkStatus(link)" class="action-btn" :class="link.is_active ? 'suspend' : 'activate'" 
+                          :title="link.is_active ? 'Deactivate' : 'Activate'">
+                    <i :class="link.is_active ? 'fas fa-pause' : 'fas fa-play'"></i>
+                  </button>
+                  <button @click="openEditModal(link)" class="action-btn edit" title="Edit">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button @click="deleteLink(link.id)" class="action-btn delete" title="Delete">
+                    <i class="fas fa-trash-alt"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr v-if="filteredLinks.length === 0">
+              <td colspan="7" class="no-results">
+                <i class="fas fa-link"></i>
+                <p>No referral links found</p>
+                <button @click="openCreateModal" class="btn-primary">
+                  Create Your First Link
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-    </main>
+
+      <!-- Pagination -->
+      <div class="pagination" v-if="filteredLinks.length > 0">
+        <button @click="prevPage" :disabled="currentPage === 1" class="page-btn">
+          <i class="fas fa-chevron-left"></i> Previous
+        </button>
+        <span class="page-info">Page {{ currentPage }} of {{ totalPages }}</span>
+        <span class="items-info">{{ filteredLinks.length }} total links</span>
+        <button @click="nextPage" :disabled="currentPage === totalPages" class="page-btn">
+          Next <i class="fas fa-chevron-right"></i>
+        </button>
+      </div>
+    </div>
 
     <!-- Create/Edit Modal -->
     <div class="modal-overlay" v-if="showModal" @click.self="closeModal">
@@ -195,15 +198,18 @@
                 placeholder="e.g., Q4 Marketing, Referral Drive"
               />
             </div>
-            <div class="form-group">
+            
+            <!-- Fixed Destination URL -->
+            <div class="form-group fixed-url">
               <label>Destination URL</label>
-              <input 
-                type="url" 
-                v-model="linkForm.destination_url" 
-                placeholder="https://merudairy.co.ke/products"
-              />
-              <small class="help-text">Leave blank to use default destination</small>
+              <div class="fixed-url-display">
+                <i class="fas fa-link"></i>
+                <span>{{ fixedDestinationUrl }}</span>
+                <span class="fixed-badge">Fixed</span>
+              </div>
+              <small class="help-text">All referral links redirect to this URL by default</small>
             </div>
+            
             <div class="form-group">
               <label class="checkbox-label">
                 <input type="checkbox" v-model="linkForm.is_active" />
@@ -232,7 +238,6 @@ import authService from '@/services/auth'
 import referralService from '@/services/referral'
 
 const router = useRouter()
-const sidebarRef = ref(null)
 const links = ref([])
 const loading = ref(false)
 const saving = ref(false)
@@ -244,10 +249,12 @@ const showModal = ref(false)
 const editingLink = ref(null)
 const baseUrl = window.location.origin
 
+// Fixed destination URL
+const fixedDestinationUrl = 'https://shop.mountkenyamilk.co.ke'
+
 const linkForm = ref({
   name: '',
   campaign_name: '',
-  destination_url: '',
   is_active: true
 })
 
@@ -283,12 +290,6 @@ const paginatedLinks = computed(() => {
 })
 
 // Methods
-const toggleSidebar = () => {
-  if (sidebarRef.value) {
-    sidebarRef.value.toggleMobile()
-  }
-}
-
 const loadLinks = async () => {
   loading.value = true
   try {
@@ -307,7 +308,6 @@ const openCreateModal = () => {
   linkForm.value = {
     name: '',
     campaign_name: '',
-    destination_url: '',
     is_active: true
   }
   showModal.value = true
@@ -318,7 +318,6 @@ const openEditModal = (link) => {
   linkForm.value = {
     name: link.name,
     campaign_name: link.campaign_name || '',
-    destination_url: link.destination_url || '',
     is_active: link.is_active
   }
   showModal.value = true
@@ -338,11 +337,17 @@ const saveLink = async () => {
 
   saving.value = true
   try {
+    const data = {
+      name: linkForm.value.name,
+      campaign_name: linkForm.value.campaign_name,
+      is_active: linkForm.value.is_active
+    }
+    
     if (editingLink.value) {
-      await referralService.updateLink(editingLink.value.id, linkForm.value)
+      await referralService.updateLink(editingLink.value.id, data)
       toast.success('Link updated successfully')
     } else {
-      await referralService.createLink(linkForm.value)
+      await referralService.createLink(data)
       toast.success('Link created successfully')
     }
     closeModal()
@@ -434,39 +439,25 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* [Same styles as before - keep the complete CSS from the previous version] */
-.partner-layout {
-  display: flex;
-  min-height: 100vh;
-  background: #f1f5f9;
+/* ✅ Remove partner-layout wrapper - this component sits inside the admin layout */
+.partner-referral-links {
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
 }
 
-.partner-main {
-  flex: 1;
-  margin-left: 260px;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
+/* Page Header */
 .page-header {
   background: white;
-  padding: 1rem 2rem;
+  padding: 1.25rem 1.5rem;
   border-bottom: 1px solid #e5e7eb;
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 1rem;
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  border-radius: 12px 12px 0 0;
+  margin-bottom: 0;
 }
 
 .page-header h1 {
@@ -489,24 +480,11 @@ onMounted(() => {
   align-items: center;
 }
 
+/* Page Content */
 .page-content {
-  flex: 1;
-  padding: 1.5rem 2rem;
-}
-
-.sidebar-toggle {
-  display: none;
-  background: none;
-  border: none;
-  font-size: 1.2rem;
-  color: #0f172a;
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  border-radius: 6px;
-}
-
-.sidebar-toggle:hover {
-  background: #f1f5f9;
+  padding: 1.5rem;
+  background: #f8fafc;
+  border-radius: 0 0 12px 12px;
 }
 
 /* Stats */
@@ -589,6 +567,13 @@ onMounted(() => {
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   font-size: 0.85rem;
+  background: white;
+}
+
+.search-box input:focus {
+  outline: none;
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
 }
 
 .filter-options {
@@ -603,6 +588,29 @@ onMounted(() => {
   font-size: 0.85rem;
   background: white;
   cursor: pointer;
+}
+
+/* Info Banner */
+.info-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  color: #1e40af;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+}
+
+.info-banner i {
+  font-size: 1.1rem;
+  color: #3b82f6;
+}
+
+.info-banner strong {
+  color: #1e3a8a;
 }
 
 /* Table */
@@ -740,6 +748,37 @@ onMounted(() => {
 .action-btn.activate { color: #10b981; }
 .action-btn.delete { color: #ef4444; }
 
+/* Fixed URL */
+.fixed-url {
+  margin-bottom: 1rem;
+}
+
+.fixed-url-display {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  color: #1e293b;
+}
+
+.fixed-url-display i {
+  color: #64748b;
+}
+
+.fixed-badge {
+  background: #dbeafe;
+  color: #1e40af;
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin-left: auto;
+}
+
 /* Modal */
 .modal-overlay {
   position: fixed;
@@ -814,8 +853,7 @@ onMounted(() => {
   margin-bottom: 0.45rem;
 }
 
-.link-form input[type="text"],
-.link-form input[type="url"] {
+.link-form input[type="text"] {
   width: 100%;
   border: 1px solid #d1d5db;
   border-radius: 8px;
@@ -900,6 +938,8 @@ onMounted(() => {
 .loading-state {
   text-align: center;
   padding: 3rem;
+  background: white;
+  border-radius: 12px;
 }
 
 .loading-spinner {
@@ -939,6 +979,7 @@ onMounted(() => {
   align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
+  padding: 0.5rem 0;
 }
 
 .page-btn {
@@ -999,16 +1040,23 @@ onMounted(() => {
 }
 
 @media (max-width: 768px) {
-  .partner-main {
-    margin-left: 0;
-  }
-  
-  .sidebar-toggle {
-    display: flex;
-  }
-  
   .page-header {
-    padding: 0.75rem 1rem;
+    padding: 1rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .header-left {
+    justify-content: space-between;
+  }
+  
+  .header-actions {
+    width: 100%;
+  }
+  
+  .header-actions .btn-primary {
+    width: 100%;
+    justify-content: center;
   }
   
   .page-content {
@@ -1039,6 +1087,14 @@ onMounted(() => {
   
   .action-buttons {
     flex-wrap: wrap;
+  }
+  
+  .modal-container {
+    max-width: 95%;
+  }
+  
+  .modal-body {
+    padding: 1rem;
   }
 }
 </style>

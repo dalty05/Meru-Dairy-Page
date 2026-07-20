@@ -507,7 +507,7 @@ export default {
         if (this.packages.length > 0) {
           this.selectedPackage = this.packages[0].id
           this.selectedPackageData = this.packages[0]
-          // ✅ Wait for calendar to render before loading availability
+          //   Wait for calendar to render before loading availability
           await this.$nextTick()
           await this.loadMonthAvailability()
         }
@@ -570,10 +570,10 @@ export default {
       }
     },
     async loadMonthAvailability() {
-      // ✅ Check if selectedPackage exists
+      //   Check if selectedPackage exists
       if (!this.selectedPackage) return
       
-      // ✅ Ensure calendarDays is available
+      //   Ensure calendarDays is available
       const days = this.calendarDays || []
       if (days.length === 0) {
         // Try again after a short delay

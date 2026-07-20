@@ -1,5 +1,3 @@
-<!-- frontend/src/components/admin/PartnerAnalytics.vue -->
-
 <template>
   <div class="partner-analytics">
     <!-- Header -->
@@ -215,7 +213,7 @@ const recentActivity = computed(() => analyticsData.value?.recent_activity || []
 // METHODS
 // ============================================================
 
-// ✅ Check if there's data for charts
+//   Check if there's data for charts
 const hasClickData = computed(() => {
   return dailyTrend.value.clicks && dailyTrend.value.clicks.some(c => c > 0)
 })

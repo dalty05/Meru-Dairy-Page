@@ -718,7 +718,7 @@ const loadComponents = async () => {
         actions: comp.actions || ['read']
       }))
 
-    console.log('✅ Transformed components:', validComponents)
+    console.log('  Transformed components:', validComponents)
     allComponents.value = validComponents
     
     if (validComponents.length === 0) {
@@ -834,7 +834,7 @@ const editRole = (role) => {
   
   componentActionOverrides.value = freshOverrides
   
-  console.log('✅ Form ready:', {
+  console.log('  Form ready:', {
     component_ids: form.value.component_ids,
     overrides: componentActionOverrides.value
   })

@@ -1,8 +1,12 @@
+# backend/services/component_service.py
+
 from models import DashboardComponent, RoleComponent, Role, User
 from flask_login import current_user
 
+
 class ComponentService:
     
+    # ✅ Define the exact 20 components for super admin
     SUPER_ADMIN_COMPONENTS = [
         'overview',
         'products',
@@ -23,7 +27,6 @@ class ComponentService:
         'tour-reports',
         'tour-staff',
         'partners',
-        
         'profile',
         'activities'
     ]
@@ -31,12 +34,17 @@ class ComponentService:
     @staticmethod
     def get_user_components(user_id=None):
         """Get all components assigned to a user's roles"""
-        user = User.query.get(user_id) if user_id else current_user
+        # ✅ If no user_id provided, use current_user
+        if user_id is None:
+            from flask_login import current_user
+            user = current_user
+        else:
+            user = User.query.get(user_id)
         
         if not user:
             return []
         
-        # ✅ Super admin gets only the defined components
+        # ✅ Super admin gets ONLY the defined components
         if user.role == 'super_admin':
             return DashboardComponent.query.filter(
                 DashboardComponent.key.in_(ComponentService.SUPER_ADMIN_COMPONENTS),
@@ -88,7 +96,11 @@ class ComponentService:
     @staticmethod
     def user_can_access_component(component_key, user_id=None):
         """Check if user can access a specific component"""
-        user = User.query.get(user_id) if user_id else current_user
+        if user_id is None:
+            from flask_login import current_user
+            user = current_user
+        else:
+            user = User.query.get(user_id)
         
         if not user:
             return False

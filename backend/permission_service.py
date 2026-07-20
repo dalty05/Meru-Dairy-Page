@@ -3,6 +3,7 @@ from flask_login import current_user
 from services.component_service import ComponentService
 from functools import wraps
 from flask import jsonify
+from models import DashboardComponent, RoleComponent, Role, User
 
 # ============================================================
 # SYSTEM ROLE PERMISSIONS (Hardcoded for system roles)
@@ -216,7 +217,7 @@ def has_permission(user, resource, action, resource_id=None):
             # ignore and continue fallback checks
             pass
 
-        # ✅ 3. ROLE-COMPONENT ACTION OVERRIDES
+        #   3. ROLE-COMPONENT ACTION OVERRIDES
         role_ids = []
         if getattr(user, 'role_id', None):
             role_ids.append(user.role_id)

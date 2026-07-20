@@ -1,3 +1,5 @@
+#component_registry.py
+
 from models import DashboardComponent, RoleComponent, Role, User
 from flask import current_app
 import json
@@ -78,10 +80,10 @@ class ComponentRegistry:
             cls._build_role_component_map()
             
             cls._loaded = True
-            current_app.logger.info(f"✅ Component registry loaded: {len(cls._components)} components")
+            current_app.logger.info(f"  Component registry loaded: {len(cls._components)} components")
             
         except Exception as e:
-            current_app.logger.error(f"❌ Failed to load component registry: {str(e)}")
+            current_app.logger.error(f"  Failed to load component registry: {str(e)}")
             import traceback
             traceback.print_exc()
             cls._components = []
@@ -99,7 +101,7 @@ class ComponentRegistry:
             
             cls._role_component_map = {}
             
-            # ✅ Use raw SQL to avoid ORM relationship issues
+            #   Use raw SQL to avoid ORM relationship issues
             query = text("""
                 SELECT rc.role_id, rc.component_id, rc."order", dc.key
                 FROM role_components rc
@@ -119,10 +121,10 @@ class ComponentRegistry:
                     'component_key': row[3]
                 })
                 
-            current_app.logger.debug(f"✅ Built role-component cache for {len(cls._role_component_map)} roles")
+            current_app.logger.debug(f"  Built role-component cache for {len(cls._role_component_map)} roles")
             
         except Exception as e:
-            current_app.logger.error(f"❌ Failed to build role-component map: {str(e)}")
+            current_app.logger.error(f"  Failed to build role-component map: {str(e)}")
             import traceback
             traceback.print_exc()
             cls._role_component_map = {}

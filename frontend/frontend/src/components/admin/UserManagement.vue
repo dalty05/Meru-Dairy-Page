@@ -657,7 +657,7 @@ const confirmDelete = async () => {
   
   deleting.value = true
   try {
-    // ✅ This will trigger the cascade delete on the backend
+    //   This will trigger the cascade delete on the backend
     await api.delete(`/admin/users/${deleteUserData.value.id}`)
     toast.success(`User ${deleteUserData.value.email} has been permanently deleted with all related data`)
     closeDeleteModal()

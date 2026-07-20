@@ -118,7 +118,7 @@
           
         <div class="product-qr-section">
           <div v-if="product.qr_code_url" class="qr-display">
-            <!-- ✅ Use getFullUrl to get the complete URL -->
+            <!--   Use getFullUrl to get the complete URL -->
             <img :src="getFullUrl(product.qr_code_url)" alt="QR Code" class="qr-image">
             <div class="qr-actions">
               <button @click="downloadQR(product)" class="qr-btn download" title="Download QR Code">
@@ -638,7 +638,7 @@ onMounted(() => {
 <style scoped>
 
 
-/* ✅ QR Code Styles */
+/*   QR Code Styles */
 .product-qr-section {
   margin-top: 12px;
   padding-top: 12px;

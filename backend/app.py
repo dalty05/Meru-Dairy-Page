@@ -25,6 +25,11 @@ from admin_routes import admin_bp
 from public_routes import public_bp
 from auth_routes import auth_bp
 
+
+
+
+
+
 if not hasattr(pkgutil, 'get_loader'):
     def _get_loader(name):
         try:
@@ -228,6 +233,31 @@ def favicon():
 
 with app.app_context():
     db.create_all()
+
+
+from seed_components import seed_components
+
+# ============================================================
+# DATABASE INITIALIZATION & SEEDING
+# ============================================================
+
+with app.app_context():
+    # Create all tables
+    db.create_all()
+    print("  Database tables verified/created")
+    
+    #   Seed components if none exist
+    from models import DashboardComponent
+    if DashboardComponent.query.count() == 0:
+        print("📝 No components found. Seeding default components...")
+        try:
+            from seed_components import seed_components
+            seed_components()
+        except Exception as e:
+            print(f"  Failed to seed components: {e}")
+    else:
+        print(f" Components already exist ({DashboardComponent.query.count()} found).")
+
 
 
 if __name__ == '__main__':

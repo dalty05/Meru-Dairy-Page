@@ -61,7 +61,7 @@
           <div class="date-header">
             <h2><i class="fas fa-calendar-day"></i> {{ formatFullDate(selectedDate.date) }}</h2>
             <span class="date-status" :class="selectedDate.is_blocked ? 'blocked' : 'available'">
-              {{ selectedDate.is_blocked ? '🚫 Blocked' : '✅ Available' }}
+              {{ selectedDate.is_blocked ? '🚫 Blocked' : '  Available' }}
             </span>
             <span class="booking-count" v-if="selectedDate.bookings && selectedDate.bookings.length > 0">
               <i class="fas fa-ticket-alt"></i> {{ selectedDate.bookings.length }} booking(s)
@@ -85,7 +85,7 @@
             </button>
           </div>
 
-          <!-- ✅ Bookings List -->
+          <!--   Bookings List -->
           <div v-if="selectedDate.bookings && selectedDate.bookings.length > 0" class="date-bookings">
             <h4><i class="fas fa-ticket-alt"></i> Bookings on this date</h4>
             <div class="booking-list">
@@ -172,7 +172,7 @@ const loading = ref(false)
 const packages = ref([])
 const selectedPackageId = ref(null)
 const availabilityData = ref({})
-// ✅ Store all bookings by date
+//   Store all bookings by date
 const bookingsByDate = ref({})
 const selectedDate = ref(null)
 const selectedBooking = ref(null)
@@ -213,7 +213,7 @@ const getStatus = (data) => {
 
 const getStatusLabel = (data) => {
   if (data.is_blocked) return '🚫 Blocked'
-  return '✅ Available'
+  return '  Available'
 }
 
 const initCalendar = () => {
@@ -235,10 +235,10 @@ const initCalendar = () => {
     events: [],
     eventClick: (info) => {
       const dateStr = info.event.startStr
-      // ✅ Get availability data
+      //   Get availability data
       const data = availabilityData.value[dateStr] || { is_blocked: false }
       
-      // ✅ Get bookings for this date
+      //   Get bookings for this date
       const bookings = bookingsByDate.value[dateStr] || []
       
       selectedDate.value = {
@@ -253,7 +253,7 @@ const initCalendar = () => {
     datesSet: () => {
       if (!loading.value && selectedPackageId.value) {
         loadAvailability()
-        // ✅ Also load bookings for the visible month
+        //   Also load bookings for the visible month
         loadBookingsForMonth()
       }
     },
@@ -275,7 +275,7 @@ const initCalendar = () => {
         const status = getStatus(data)
         classes.push(`fc-day-${status}`)
       }
-      // ✅ Add class if date has bookings
+      //   Add class if date has bookings
       if (bookings.length > 0) {
         classes.push('fc-day-has-bookings')
       }
@@ -306,11 +306,11 @@ const updateCalendarEvents = () => {
     const status = getStatus(data)
     const title = getStatusLabel(data)
     
-    // ✅ Check if there are bookings for this date
+    //   Check if there are bookings for this date
     const bookings = bookingsByDate.value[date] || []
     const hasBookings = bookings.length > 0
     
-    // ✅ Add booking count to title if there are bookings
+    //   Add booking count to title if there are bookings
     const displayTitle = hasBookings ? `${title} (${bookings.length} bookings)` : title
     
     events.push({
@@ -373,14 +373,14 @@ const loadAvailability = async () => {
   }
 }
 
-// ✅ New: Load bookings for the current month
+//   New: Load bookings for the current month
 const loadBookingsForMonth = async () => {
   try {
     const currentDate = calendarInstance ? calendarInstance.getDate() : new Date()
     const monthStart = startOfMonth(currentDate)
     const monthEnd = endOfMonth(currentDate)
     
-    // ✅ Fetch all bookings for the month
+    //   Fetch all bookings for the month
     const response = await axios.get('/api/admin/tour/bookings', {
       params: {
         date_from: format(monthStart, 'yyyy-MM-dd'),
@@ -391,7 +391,7 @@ const loadBookingsForMonth = async () => {
     
     const bookings = response.data.bookings || []
     
-    // ✅ Group bookings by date
+    //   Group bookings by date
     const grouped = {}
     bookings.forEach(booking => {
       if (booking.tour_date) {
@@ -406,14 +406,14 @@ const loadBookingsForMonth = async () => {
     bookingsByDate.value = grouped
     
     
-    // ✅ Update calendar events with booking info
+    //   Update calendar events with booking info
     updateCalendarEvents()
     
   } catch (error) {
   }
 }
 
-// ✅ Load bookings for a specific date when clicked
+//   Load bookings for a specific date when clicked
 const loadBookingsForDate = async (dateStr) => {
   try {
     const response = await axios.get('/api/admin/tour/bookings', {
@@ -425,15 +425,15 @@ const loadBookingsForDate = async (dateStr) => {
     })
     const bookings = response.data.bookings || []
     
-    // ✅ Update the bookings for this date
+    //   Update the bookings for this date
     bookingsByDate.value[dateStr] = bookings
     
-    // ✅ Update selected date with bookings
+    //   Update selected date with bookings
     if (selectedDate.value && format(selectedDate.value.date, 'yyyy-MM-dd') === dateStr) {
       selectedDate.value.bookings = bookings
     }
     
-    // ✅ Update calendar events
+    //   Update calendar events
     updateCalendarEvents()
     
     

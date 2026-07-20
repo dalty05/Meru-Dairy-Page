@@ -139,7 +139,7 @@ const routes = [
   },
   
   // ============================================================
-  // ADMIN ROUTES (AdminLayout)
+  // ADMIN ROUTES 
   // ============================================================
   {
     path: '/admin',
@@ -170,7 +170,7 @@ const routes = [
         title: 'Role Management | Mount Kenya Milk'
       }
     },
-    // ✅ Add Permission Manager Route
+    //   Add Permission Manager Route
     {
       path: 'permissions',
       name: 'PermissionManager',
@@ -181,7 +181,7 @@ const routes = [
         title: 'Permission Management | Mount Kenya Milk'
       }
     },
-    // ✅ Add User Management Route
+    //   Add User Management Route
     {
       path: 'users',
       name: 'UserManagement',
@@ -190,6 +190,18 @@ const routes = [
         requiresAuth: true,
         componentKey: 'users',
         title: 'User Management | Mount Kenya Milk'
+      }
+    },
+  
+    {
+      path: '/admin/tour/staff',
+      name: 'TourStaffManagement',
+      component: () => import('@/components/admin/TourStaffManagement.vue'),
+      meta: {
+        requiresAuth: true,
+        componentKey: 'tour-staff',
+        title: 'Tour Staff Management | Mount Kenya Milk',
+        allowedRoles: ['super_admin', 'admin', 'tour_manager']
       }
     },
 
@@ -205,7 +217,7 @@ const routes = [
   },
   
   // ============================================================
-  // LEGACY REDIRECTS (for backward compatibility)
+  // LEGACY REDIRECTS
   // ============================================================
   {
     path: '/tour-manager',
@@ -276,7 +288,7 @@ router.beforeEach(async (to, from, next) => {
   const isAuthenticated = authService.isAuthenticated()
   const user = authService.getUser()
   
-  // ✅ Guest-only routes (login, register, etc.)
+  //   Guest-only routes (login, register, etc.)
   if (to.meta.guestOnly && isAuthenticated) {
     const dashboard = authService.getRoleBasedDashboard()
     if (dashboard !== to.path) {
@@ -285,14 +297,14 @@ router.beforeEach(async (to, from, next) => {
     }
   }
   
-  // ✅ Routes requiring authentication
+  //   Routes requiring authentication
   if (to.meta.requiresAuth) {
     if (!isAuthenticated) {
       next('/admin/login')
       return
     }
     
-    // ✅ Verify session with backend
+    //   Verify session with backend
     const sessionValid = await authService.checkAuth()
     if (!sessionValid) {
       await authService.clearUserAndPermissions()
@@ -300,12 +312,12 @@ router.beforeEach(async (to, from, next) => {
       return
     }
     
-    // ✅ Load permissions if not loaded
+    //   Load permissions if not loaded
     if (!permissionService.isDashboardLoaded()) {
       await permissionService.loadPermissions()
     }
     
-    // ✅ Check if user has access to the requested component
+    //   Check if user has access to the requested component
     const componentKey = to.query.tab
     if (componentKey) {
       const hasAccess = permissionService.canViewComponent(componentKey)

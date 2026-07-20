@@ -1,3 +1,5 @@
+#Dashboard.vue
+
 <template>
   <div class="admin-dashboard">
     <component 

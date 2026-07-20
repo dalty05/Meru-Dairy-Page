@@ -1,5 +1,4 @@
 <!-- frontend/src/layouts/AdminLayout.vue -->
-
 <template>
   <div class="admin-layout">
     <!-- Sidebar -->
@@ -19,9 +18,25 @@
         @toggle-sidebar="toggleSidebar"
       />
 
-      <!-- Content -->
+      <!-- ✅ Content with fade transition using slot props -->
       <div class="content-area">
-        <router-view />
+        <router-view v-slot="{ Component }">
+          <Transition name="fade" mode="out-in">
+            <!-- Loading state -->
+            <div v-if="isLoading" key="loading" class="content-loading">
+              <div class="skeleton-grid">
+                <div v-for="i in 4" :key="i" class="skeleton-card">
+                  <div class="skeleton-line" style="width: 60%;"></div>
+                  <div class="skeleton-line" style="width: 80%;"></div>
+                  <div class="skeleton-line" style="width: 40%;"></div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Actual content -->
+            <component v-else :is="Component" key="content" />
+          </Transition>
+        </router-view>
       </div>
     </div>
   </div>
@@ -45,32 +60,26 @@ const isMobileSidebarOpen = ref(false)
 const isMobile = ref(window.innerWidth < 768)
 const isLoading = ref(true)
 
-// Load user components based on role
+// ========== LOAD USER COMPONENTS ==========
 const loadUserComponents = async () => {
   try {
     isLoading.value = true
     
-    // ✅ Initialize permission service
     await permissionService.init()
     
-    // ✅ Get components based on user's role
     const components = permissionService.getDashboardComponents()
     userComponents.value = components
     
-    // ✅ Get the user's role for debugging
     const userRole = permissionService.getUserRole()
     console.log('📋 Current User Role:', userRole)
     console.log('📦 Available Components:', components.map(c => c.key))
     
-    // ✅ Set default active component
     if (components.length > 0) {
-      // Check if current tab is valid for this role
       const currentTab = route.query.tab
       const validTab = components.some(c => c.key === currentTab)
       
       if (!validTab || !currentTab) {
         activeComponent.value = components[0].key
-        // Update URL if needed
         if (!currentTab || !validTab) {
           router.replace({
             path: '/admin/dashboard',
@@ -83,15 +92,18 @@ const loadUserComponents = async () => {
     }
   } catch (error) {
     console.error('Error loading components:', error)
-    // Fallback: get default components for user's role
     const userData = authService.getUser()
     const role = userData?.role || 'user'
     userComponents.value = permissionService.getDefaultComponentsForRole(role)
   } finally {
-    isLoading.value = false
+    // Small delay for smoother transition
+    setTimeout(() => {
+      isLoading.value = false
+    }, 300)
   }
 }
 
+// ========== NAVIGATION ==========
 const handleNavigate = (componentKey) => {
   activeComponent.value = componentKey
   router.push({
@@ -100,6 +112,7 @@ const handleNavigate = (componentKey) => {
   })
 }
 
+// ========== SIDEBAR TOGGLE ==========
 const toggleSidebar = () => {
   if (isMobile.value) {
     if (sidebarRef.value) {
@@ -116,6 +129,7 @@ const handleSidebarToggle = (isOpen) => {
   isMobileSidebarOpen.value = isOpen
 }
 
+// ========== WINDOW RESIZE ==========
 const handleResize = () => {
   const wasMobile = isMobile.value
   isMobile.value = window.innerWidth < 768
@@ -127,36 +141,32 @@ const handleResize = () => {
   }
 }
 
-// Watch route changes to update active component
+// ========== COMPONENT RELOAD ==========
+const handleComponentReload = () => {
+  if (authService.isAuthenticated()) {
+    loadUserComponents()
+  }
+}
+
+// ========== WATCH ROUTE CHANGES ==========
 watch(() => route.query.tab, (tab) => {
   if (tab && userComponents.value.some(c => c.key === tab)) {
     activeComponent.value = tab
   }
 })
 
-// Also watch for route path changes
 watch(() => route.path, () => {
-  // Re-check if we need to update the active component
   const tab = route.query.tab
   if (tab && userComponents.value.some(c => c.key === tab)) {
     activeComponent.value = tab
   }
 })
 
-// Handle component reload after login
-const handleComponentReload = () => {
-  // Re-load components when user navigates back to admin
-  if (authService.isAuthenticated()) {
-    loadUserComponents()
-  }
-}
-
+// ========== LIFECYCLE ==========
 onMounted(() => {
   user.value = authService.getUser()
   loadUserComponents()
   window.addEventListener('resize', handleResize)
-  
-  // Listen for login/role changes
   window.addEventListener('storage', handleComponentReload)
 })
 
@@ -190,6 +200,52 @@ onBeforeUnmount(() => {
   flex: 1;
   padding: 24px;
   background: #f8fafc;
+}
+
+/* Fade Transition */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* Skeleton Loading */
+.content-loading {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+.skeleton-card {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  height: 150px;
+  border: 1px solid #e5e7eb;
+}
+
+.skeleton-line {
+  height: 14px;
+  background: #e2e8f0;
+  border-radius: 6px;
+  margin-bottom: 0.75rem;
+}
+
+.skeleton-line:last-child {
+  margin-bottom: 0;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
 }
 
 @media (max-width: 768px) {

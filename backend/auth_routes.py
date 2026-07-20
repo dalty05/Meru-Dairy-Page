@@ -175,7 +175,7 @@ def verify_email():
     
     # Notify super admins about new registration
     super_admins = User.query.filter_by(role='super_admin', is_active=True).all()
-    frontend_url = current_app.config.get('FRONTEND_URL', 'https://propeller-outclass-parsnip.ngrok-free.dev')
+    frontend_url = current_app.config.get('FRONTEND_URL', 'http://localhost:5173/')
     
     for super_admin in super_admins:
         email_service.send_approval_email(user, frontend_url)
@@ -226,9 +226,9 @@ def login_step1():
         from email_service import EmailService
         email_service = EmailService()
         email_service.send_otp_email(user, otp_code)
-        print(f"✅ OTP email sent to {email}")
+        print(f"  OTP email sent to {email}")
     except Exception as e:
-        print(f"❌ Failed to send OTP email: {e}")
+        print(f"  Failed to send OTP email: {e}")
 
     print(f"\n{'='*50}")
     print(f"🔐 OTP LOGIN CODE FOR {email}")
@@ -323,7 +323,7 @@ def forgot_password():
         db.session.add(token_obj)
         db.session.commit()
         
-        frontend_url = current_app.config.get('FRONTEND_URL', 'https://propeller-outclass-parsnip.ngrok-free.dev')
+        frontend_url = current_app.config.get('FRONTEND_URL', 'http://localhost:5173/')
         email_service.send_password_reset_email(user, token_obj.token, frontend_url)
     
     return jsonify({'message': 'If an account exists, you will receive a password reset email.'}), 200
@@ -510,7 +510,7 @@ def approve_user(user_id):
     db.session.commit()
     
     # Send approval email
-    frontend_url = current_app.config.get('FRONTEND_URL', 'https://propeller-outclass-parsnip.ngrok-free.dev')
+    frontend_url = current_app.config.get('FRONTEND_URL', 'http://localhost:5173/')
     email_service.send_approval_email(user, frontend_url)
     
     return jsonify({'message': f'{user.full_name} has been approved'}), 200

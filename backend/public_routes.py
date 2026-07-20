@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify, current_app
+from flask import Blueprint, request, jsonify, current_app, redirect
 from models import db, Product, BlogPost, Job, Outlet, Testimonial, Statistic, NewsletterSubscriber, TourPackage, TourAvailability, TourBooking, ContactMessage
 from datetime import datetime
 import re
@@ -518,6 +518,7 @@ def check_tour_availability():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+
 @public_bp.route('/tour/booking', methods=['POST'])
 def create_tour_booking():
     """Public endpoint to create a tour booking"""
@@ -574,14 +575,28 @@ def create_tour_booking():
         db.session.add(booking)
         db.session.commit()
         
+        # ✅ Send booking received email to customer
+        try:
+            from services.tour_email_service import TourEmailService
+            email_service = TourEmailService()
+            email_service.send_booking_received(booking)
+            print(f"✅ Booking received email sent to {booking.customer_email} for booking {booking.reference}")
+        except Exception as e:
+            print(f"❌ Failed to send booking received email: {e}")
+            # Don't fail the booking if email fails - just log it
+        
         return jsonify({
             'success': True,
-            'message': 'Booking submitted for approval',
+            'message': 'Booking submitted for approval. You will receive a confirmation email shortly.',
             'booking': booking.to_dict(include_package=True),
             'price_breakdown': price_data
         }), 201
+        
     except Exception as e:
         db.session.rollback()
+        print(f"❌ Error creating tour booking: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
 # CONTACT
@@ -674,25 +689,57 @@ def unsubscribe():
 
 # REFERRAL REDIRECT
 
+
 @public_bp.route('/r/<code>', methods=['GET'])
-def referral_redirect(code):
-    """Redirect for referral links"""
+def redirect_referral(code):
+    """
+    Handle referral link redirects.
+    Tracks the click before redirecting.
+    """
     try:
         from models import ReferralLink
         
+        # Find the referral link
         link = ReferralLink.query.filter_by(link_code=code, is_active=True).first()
+        
         if not link:
             return jsonify({'error': 'Invalid referral link'}), 404
         
-        link.increment_click(
-            ip_address=request.remote_addr,
-            user_agent=request.headers.get('User-Agent'),
-            referrer=request.referrer
-        )
+        # Track the click
+        ip_address = request.remote_addr
+        user_agent = request.headers.get('User-Agent')
+        referrer = request.headers.get('Referer')
         
-        if link.destination_url:
-            return redirect(link.destination_url)
-        else:
-            return redirect('/')
+        link.increment_click(ip_address, user_agent, referrer)
+        
+        # Get destination URL
+        destination_url = link.destination_url or 'https://shop.mountkenyamilk.co.ke'
+        
+        # Add referral code to URL parameters for tracking
+        import urllib.parse
+        parsed = urllib.parse.urlparse(destination_url)
+        query = urllib.parse.parse_qs(parsed.query)
+        query['ref'] = [code]
+        new_query = urllib.parse.urlencode(query, doseq=True)
+        final_url = urllib.parse.urlunparse((
+            parsed.scheme,
+            parsed.netloc,
+            parsed.path,
+            parsed.params,
+            new_query,
+            parsed.fragment
+        ))
+        
+        # Set cookie for tracking
+        from flask import make_response
+        response = make_response(redirect(final_url))
+        response.set_cookie('referral_code', code, max_age=30*24*60*60, path='/')
+        
+        return response
+        
     except Exception as e:
-        return redirect('/')
+        print(f"❌ Error in referral redirect: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e)}), 500
+

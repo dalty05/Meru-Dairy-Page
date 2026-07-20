@@ -102,7 +102,7 @@ export function initReferralTracking() {
   
       if (navigator.sendBeacon) {
         navigator.sendBeacon(
-          '/api/referral/track-nav',
+          '/api/admin/referral/track-nav',
           JSON.stringify(exitData)
         )
       } else {
@@ -176,7 +176,7 @@ function trackAction(data) {
 // Send tracking data to backend
 async function sendTrackingData(data) {
   try {
-    const response = await fetch('/api/referral/track-nav', {
+    const response = await fetch('/api/admin/referral/track-nav', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

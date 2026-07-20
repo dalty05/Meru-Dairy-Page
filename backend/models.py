@@ -61,7 +61,7 @@ class User(UserMixin, db.Model):
     def is_partner(self):
         return self.role == 'partner'
     
-    # ✅ RENAMED METHODS (no longer conflict with columns)
+    #   RENAMED METHODS (no longer conflict with columns)
     def has_tour_manager_role(self):
         return self.role == 'tour_manager' or self.is_tour_manager
     
@@ -668,7 +668,7 @@ class Product(db.Model):
     featured = db.Column(db.Boolean, default=False)
     is_active = db.Column(db.Boolean, default=True)
     
-    # ✅ QR Code fields
+    #   QR Code fields
     slug = db.Column(db.String(200), unique=True, nullable=True, index=True)
     qr_code_url = db.Column(db.String(500), nullable=True)
     qr_code_generated_at = db.Column(db.DateTime, nullable=True)
@@ -1213,6 +1213,9 @@ class Role(db.Model):
         return f'<Role {self.name}>'
 
 
+
+
+
 class DashboardComponent(db.Model):
     """Dashboard components that can be assigned to roles"""
     __tablename__ = 'dashboard_components'
@@ -1256,6 +1259,9 @@ class DashboardComponent(db.Model):
     def __repr__(self):
         return f'<DashboardComponent {self.key}>'
 
+
+
+
 #  RoleComponent
 
 class RoleComponent(db.Model):
@@ -1268,7 +1274,7 @@ class RoleComponent(db.Model):
     
     order = db.Column(db.Integer, default=0)  
     
-    # ✅ Action overrides
+    #   Action overrides
     action_overrides = db.Column(db.JSON, default={})
     
     created_at = db.Column(db.DateTime, default=datetime.utcnow)

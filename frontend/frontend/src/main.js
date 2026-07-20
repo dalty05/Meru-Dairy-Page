@@ -56,11 +56,11 @@ AOS.init({
 
 initReferralTracking()
 
-// ✅ Check auth status with backend
+//   Check auth status with backend
 const user = JSON.parse(localStorage.getItem('user') || 'null')
 
 if (user) {
-  // ✅ Verify session with backend
+  //   Verify session with backend
   authService.checkAuth().then((valid) => {
     if (!valid) {
       localStorage.removeItem('user')

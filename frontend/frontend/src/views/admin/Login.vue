@@ -162,19 +162,19 @@ export default {
   },
 
   mounted() {
-    // ✅ Check if already authenticated
+    //   Check if already authenticated
     if (authService.isAuthenticated()) {
       this.redirectToDashboard()
     }
 
-    // ✅ Load saved email if exists
+    //   Load saved email if exists
     const savedEmail = localStorage.getItem('saved_email')
     if (savedEmail) {
       this.loginForm.email = savedEmail
       this.loginForm.remember = true
     }
 
-    // ✅ Focus email input
+    //   Focus email input
     this.$nextTick(() => {
       const emailInput = document.querySelector('input[type="email"]')
       if (emailInput) emailInput.focus()
@@ -194,35 +194,35 @@ export default {
       this.loading = true
 
       try {
-        // ✅ Validate email
+        //   Validate email
         if (!this.loginForm.email || !this.loginForm.email.includes('@')) {
           throw new Error('Please enter a valid email address')
         }
 
-        // ✅ Validate password
+        //   Validate password
         if (!this.loginForm.password || this.loginForm.password.length < 6) {
           throw new Error('Password must be at least 6 characters')
         }
 
-        // ✅ Call login step 1
+        //   Call login step 1
         const response = await authService.loginStep1(
           this.loginForm.email,
           this.loginForm.password
         )
 
-        // ✅ Save email if remember is checked
+        //   Save email if remember is checked
         if (this.loginForm.remember) {
           localStorage.setItem('saved_email', this.loginForm.email)
         } else {
           localStorage.removeItem('saved_email')
         }
 
-        // ✅ Move to OTP step
+        //   Move to OTP step
         this.step = 2
         this.otpCodes = ['', '', '', '', '', '']
         this.successMessage = 'OTP sent to your email. Please check your inbox.'
 
-        // ✅ Focus first OTP input
+        //   Focus first OTP input
         this.$nextTick(() => {
           if (this.$refs.otpInputs && this.$refs.otpInputs[0]) {
             this.$refs.otpInputs[0].focus()
@@ -239,7 +239,7 @@ export default {
     async handleStep2() {
       const otpCode = this.otpCodes.join('')
       
-      // ✅ Validate OTP
+      //   Validate OTP
       if (otpCode.length !== 6) {
         this.errorMessage = 'Please enter the complete 6-digit verification code'
         return
@@ -250,19 +250,19 @@ export default {
       this.loading = true
 
       try {
-        // ✅ Call login step 2 with remember flag
+        //   Call login step 2 with remember flag
         const response = await authService.loginStep2(
           otpCode,
           this.loginForm.remember
         )
 
         if (response.user) {
-          // ✅ Load permissions
+          //   Load permissions
           await permissionService.init()
           
           this.successMessage = 'Login successful! Redirecting...'
           
-          // ✅ Redirect after short delay
+          //   Redirect after short delay
           setTimeout(() => {
             this.redirectToDashboard()
           }, 800)
@@ -283,7 +283,7 @@ export default {
     },
 
     handleOtpInput(index, event) {
-      // ✅ Only allow numbers
+      //   Only allow numbers
       const value = event.target.value.replace(/[^0-9]/g, '')
       this.otpCodes[index] = value
 
@@ -312,7 +312,7 @@ export default {
       this.successMessage = ''
 
       try {
-        // ✅ Resend OTP
+        //   Resend OTP
         await authService.loginStep1(
           this.loginForm.email,
           this.loginForm.password

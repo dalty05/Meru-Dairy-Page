@@ -35,6 +35,7 @@ PUBLIC_ROUTES = [
     '/api/auth/check-session',
     
     # Referral tracking (public)
+    '/api/referral/track-nav',
     '/api/r/',
     
     # Tour public routes
@@ -88,7 +89,7 @@ def permission_middleware():
         return jsonify({'error': 'Authentication required'}), 401
     
     # 5. Log authenticated access
-    current_app.logger.debug(f"✅ Authenticated: {current_user.email} -> {method} {path}")
+    current_app.logger.debug(f"  Authenticated: {current_user.email} -> {method} {path}")
         
     return None
 

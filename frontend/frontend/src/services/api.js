@@ -13,7 +13,7 @@ const api = axios.create({
 
 // frontend/src/services/api.js
 
-// ✅ Add request caching
+//   Add request caching
 const cache = new Map()
 const CACHE_TTL = 300000 // 5 minutes
 
@@ -50,7 +50,7 @@ api.interceptors.response.use(response => {
   return response
 })
 
-// ✅ Add request deduplication
+//   Add request deduplication
 const pendingRequests = new Map()
 
 api.interceptors.request.use(config => {

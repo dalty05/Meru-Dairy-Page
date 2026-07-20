@@ -132,8 +132,8 @@
             <option value="pending">📋 Pending</option>
             <option value="reviewed">👁️ Reviewed</option>
             <option value="shortlisted">⭐ Shortlisted</option>
-            <option value="rejected">❌ Rejected</option>
-            <option value="hired">✅ Hired</option>
+            <option value="rejected">  Rejected</option>
+            <option value="hired">  Hired</option>
           </select>
         </div>
         <div class="filter-group">
@@ -190,8 +190,8 @@
               <option value="pending">📋 Pending</option>
               <option value="reviewed">👁️ Reviewed</option>
               <option value="shortlisted">⭐ Shortlisted</option>
-              <option value="rejected">❌ Rejected</option>
-              <option value="hired">✅ Hired</option>
+              <option value="rejected">  Rejected</option>
+              <option value="hired">  Hired</option>
             </select>
           </div>
         </div>

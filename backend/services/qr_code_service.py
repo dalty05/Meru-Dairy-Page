@@ -20,7 +20,7 @@ class QRCodeService:
         self.qr_dir = os.path.join(self.static_dir, 'qr_codes')
         self._ensure_directory()
         
-        # Brand colors - Meru Dairy theme
+      
         self.brand_blue = (26, 60, 110)  # #1a3c6e
         self.brand_light_blue = (37, 99, 235)  # #2563eb
         self.brand_white = (255, 255, 255)
@@ -305,7 +305,7 @@ class QRCodeService:
 
     def batch_regenerate_all(self):
         """Regenerate QR codes for all products"""
-        from models import Product, db  # ✅ Import db here too
+        from models import Product, db  #   Import db here too
         
         products = Product.query.all()
         count = 0
@@ -315,10 +315,10 @@ class QRCodeService:
                 self.regenerate_product_qr(product)
                 db.session.add(product)
                 count += 1
-                print(f"✅ Generated QR for: {product.name}")
+                print(f"  Generated QR for: {product.name}")
             except Exception as e:
-                print(f"❌ Failed for {product.name}: {e}")
+                print(f"  Failed for {product.name}: {e}")
         
         db.session.commit()
-        print(f"\n✅ Batch complete! Generated {count} QR codes")
+        print(f"\n  Batch complete! Generated {count} QR codes")
         return count

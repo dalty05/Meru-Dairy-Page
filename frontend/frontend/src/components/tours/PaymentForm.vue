@@ -130,11 +130,11 @@ export default {
         notes: ''
       },
       submitting: false
-      // ❌ Remove: commitmentPercentage: 30 (This is now a computed property)
+      //   Remove: commitmentPercentage: 30 (This is now a computed property)
     }
   },
   computed: {
-    // ✅ Only define commitmentPercentage as a computed property
+    //   Only define commitmentPercentage as a computed property
     commitmentPercentage() {
       // Try to get from booking.package, or fallback to 30
       if (this.booking.package && this.booking.package.commitment_percentage) {
