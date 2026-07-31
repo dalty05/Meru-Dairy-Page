@@ -1,5 +1,3 @@
-<!-- frontend/src/views/ProductDetail.vue -->
-
 <template>
   <div class="product-detail-page">
     <div class="container">

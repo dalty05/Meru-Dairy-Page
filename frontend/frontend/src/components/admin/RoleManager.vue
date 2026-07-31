@@ -1,5 +1,3 @@
-<!-- frontend/src/components/admin/RoleManager.vue -->
-
 <template>
   <div class="role-manager">
     <!-- Loading State -->
@@ -68,7 +66,7 @@
                   class="component-tag"
                   @click="openComponentActions(role, rc)"
                 >
-                  <i :class="rc.component?.icon"></i> 
+                  <i :class="rc.component?.icon || 'fas fa-cube'"></i> 
                   {{ rc.component?.label || 'Unknown' }}
                   <span class="action-summary">
                     {{ getActionSummary(rc.effective_actions || rc.action_overrides) }}
@@ -145,7 +143,7 @@
             </div>
           </div>
 
-          <!-- Component Assignment - Now in its own card/box -->
+          <!-- Component Assignment -->
           <div class="form-section component-assignment-section">
             <div class="component-card">
               <div class="component-card-header">
@@ -188,7 +186,6 @@
                     class="modal-component-item"
                     :class="{ selected: isComponentSelected(comp.id) }"
                   >
-                    <!-- Click on check or info to toggle selection -->
                     <div class="modal-component-check" @click="toggleComponent(comp.id)">
                       <i 
                         class="fas" 
@@ -255,7 +252,7 @@
       <div class="modal-container medium">
         <div class="modal-header">
           <h2>
-            <i :class="selectedActionComponent?.icon"></i>
+            <i :class="selectedActionComponent?.icon || 'fas fa-cube'"></i>
             {{ selectedActionComponent?.label }}
             <small>in {{ selectedActionRole?.name }}</small>
           </h2>
@@ -374,13 +371,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { toast } from 'vue3-toastify'
 import api from '@/services/api'
 
-// ============================================================
+ 
 // STATE
-// ============================================================
+ 
 
 const roles = ref([])
 const allComponents = ref([])
@@ -416,9 +413,9 @@ const componentSearch = ref('')
 const userSearch = ref('')
 const users = ref([])
 
-// ============================================================
+ 
 // COMPUTED
-// ============================================================
+ 
 
 const sortedRoles = computed(() => {
   if (!roles.value || roles.value.length === 0) return []
@@ -444,14 +441,12 @@ const filteredComponents = computed(() => {
   
   if (!Array.isArray(components)) return []
   
-  // Filter out invalid components
   components = components.filter(comp => {
     if (!comp) return false
     if (comp.id === undefined || comp.id === null || comp.id === '') return false
     return true
   })
   
-  // Apply search filter
   if (componentSearch.value && componentSearch.value.trim()) {
     const search = componentSearch.value.toLowerCase().trim()
     components = components.filter(c => 
@@ -477,9 +472,9 @@ const availableActions = computed(() => {
   return getAvailableActions(selectedActionComponent.value.key)
 })
 
-// ============================================================
+ 
 // METHODS - COMPONENT ACTIONS
-// ============================================================
+ 
 
 const getAvailableActions = (componentKey) => {
   if (!componentKey) return ['read']
@@ -611,16 +606,15 @@ const isComponentSelected = (componentId) => {
 
 const toggleComponent = (componentId) => {
   if (!componentId) {
-    console.warn('⚠️ Cannot toggle component: ID is null or undefined')
+    console.warn('  Cannot toggle component: ID is null or undefined')
     return
   }
   
   const id = String(componentId)
   
-  // Check if component exists
   const comp = allComponents.value.find(c => String(c.id) === id)
   if (!comp) {
-    console.warn('⚠️ Component with ID', id, 'not found')
+    console.warn('  Component with ID', id, 'not found')
     return
   }
   
@@ -657,9 +651,9 @@ const deselectAllComponents = () => {
   componentActionOverrides.value = {}
 }
 
-// ============================================================
+ 
 // METHODS - LOAD DATA
-// ============================================================
+ 
 
 const loadRoles = async () => {
   loading.value = true
@@ -692,7 +686,6 @@ const loadRoleComponents = async (roleId) => {
 const loadComponents = async () => {
   try {
     const response = await api.get('/admin/permissions/resources')
-    console.log('📦 Components response:', response.data)
 
     let componentsData = []
 
@@ -703,22 +696,20 @@ const loadComponents = async () => {
     } else if (response.data && Array.isArray(response.data.components)) {
       componentsData = response.data.components
     } else {
-      console.warn('⚠️ Unexpected components response structure:', response.data)
+      console.warn('  Unexpected components response structure:', response.data)
       componentsData = []
     }
 
-    // Transform the data to match what the frontend expects
     const validComponents = componentsData
-      .filter(comp => comp && comp.name)
+      .filter(comp => comp && comp.id)
       .map((comp) => ({
-        id: comp.name,  // Use name as id
-        key: comp.name,
+        id: comp.id,
+        key: comp.name || comp.key,
         label: comp.label || comp.name || 'Unknown',
-        icon: getComponentIcon(comp.name),
+        icon: comp.icon || getComponentIcon(comp.name || comp.key),
         actions: comp.actions || ['read']
       }))
 
-    console.log('  Transformed components:', validComponents)
     allComponents.value = validComponents
     
     if (validComponents.length === 0) {
@@ -731,7 +722,6 @@ const loadComponents = async () => {
   }
 }
 
-// Helper function to map component names to icons
 const getComponentIcon = (componentName) => {
   const iconMap = {
     'overview': 'fas fa-home',
@@ -773,12 +763,11 @@ const loadUsers = async () => {
   }
 }
 
-// ============================================================
+ 
 // METHODS - ROLE CRUD
-// ============================================================
+ 
 
 const openCreateModal = () => {
-  // Ensure components are loaded
   if (allComponents.value.length === 0) {
     loadComponents()
   }
@@ -795,12 +784,10 @@ const editRole = (role) => {
     return
   }
   
-  // Ensure components are loaded
   if (allComponents.value.length === 0) {
     loadComponents()
   }
   
-  console.log('📝 Editing role:', role.name)
   editingRole.value = role
   
   const freshOverrides = {}
@@ -834,11 +821,6 @@ const editRole = (role) => {
   
   componentActionOverrides.value = freshOverrides
   
-  console.log('  Form ready:', {
-    component_ids: form.value.component_ids,
-    overrides: componentActionOverrides.value
-  })
-  
   showModal.value = true
 }
 
@@ -859,6 +841,7 @@ const saveRole = async () => {
     if (editingRole.value) {
       await api.put(`/admin/roles/${editingRole.value.id}`, data)
       
+      //   Save action overrides using numeric component ID
       for (const compId of form.value.component_ids) {
         const overrides = componentActionOverrides.value[String(compId)] || {}
         if (Object.keys(overrides).length === 0) continue
@@ -874,12 +857,14 @@ const saveRole = async () => {
       
       toast.success('Role updated successfully')
     } else {
-      await api.post('/admin/roles', data)
+      const response = await api.post('/admin/roles', data)
       toast.success('Role created successfully')
     }
 
     closeModal()
+    //   Refresh all data
     await loadRoles()
+    await loadComponents()
   } catch (error) {
     console.error('Error saving role:', error)
     toast.error(error.response?.data?.error || 'Failed to save role')
@@ -895,16 +880,18 @@ const deleteRole = async (roleId) => {
   try {
     await api.delete(`/admin/roles/${roleId}`)
     toast.success('Role deleted successfully')
+    //   Refresh all data
     await loadRoles()
+    await loadComponents()
   } catch (error) {
     console.error('Error deleting role:', error)
     toast.error(error.response?.data?.error || 'Failed to delete role')
   }
 }
 
-// ============================================================
+ 
 // METHODS - COMPONENT ACTIONS MODAL
-// ============================================================
+ 
 
 const openComponentActions = (role, roleComponent) => {
   if (!role || !role.id) {
@@ -948,8 +935,11 @@ const saveActionOverrides = async () => {
   
   savingActions.value = true
   try {
+    //   Use numeric component_id
+    const componentId = selectedActionRC.value.component_id
+    
     await api.put(
-      `/admin/roles/${selectedActionRole.value.id}/components/${selectedActionRC.value.component_id}`,
+      `/admin/roles/${selectedActionRole.value.id}/components/${componentId}`,
       { action_overrides: selectedActionOverrides.value }
     )
     
@@ -957,13 +947,15 @@ const saveActionOverrides = async () => {
     
     const rcList = roleComponents.value[selectedActionRole.value.id]
     if (rcList) {
-      const rc = rcList.find(r => r.component_id === selectedActionRC.value.component_id)
+      const rc = rcList.find(r => r.component_id === componentId)
       if (rc) {
         rc.action_overrides = { ...selectedActionOverrides.value }
         rc.effective_actions = { ...selectedActionOverrides.value }
       }
     }
     closeActionsModal()
+    //   Refresh roles to update component tags
+    await loadRoles()
   } catch (error) {
     console.error('Error saving action overrides:', error)
     toast.error(error.response?.data?.error || 'Failed to update action permissions')
@@ -1001,9 +993,9 @@ const closeActionsModal = () => {
   selectedActionOverrides.value = {}
 }
 
-// ============================================================
+ 
 // METHODS - USER ASSIGNMENT
-// ============================================================
+ 
 
 const assignUsers = (role) => {
   selectedRole.value = role
@@ -1024,7 +1016,9 @@ const assignUsersToRole = async () => {
     }
     toast.success(`${selectedUserIds.value.length} users assigned to ${selectedRole.value.name}`)
     closeAssignModal()
+    //   Refresh all data
     await loadRoles()
+    await loadUsers()
   } catch (error) {
     console.error('Error assigning users:', error)
     toast.error('Failed to assign users')
@@ -1033,9 +1027,9 @@ const assignUsersToRole = async () => {
   }
 }
 
-// ============================================================
+ 
 // MODAL CONTROLS
-// ============================================================
+ 
 
 const closeModal = () => {
   showModal.value = false
@@ -1050,9 +1044,9 @@ const closeAssignModal = () => {
   selectedUserIds.value = []
 }
 
-// ============================================================
+ 
 // LIFECYCLE
-// ============================================================
+ 
 
 onMounted(() => {
   loadRoles()
@@ -1061,137 +1055,88 @@ onMounted(() => {
 })
 </script>
 
+
+
+
 <style scoped>
 /* ============================================================
-   MAIN CONTAINER
+   ROLE MANAGER STYLES
    ============================================================ */
+
 .role-manager {
-  padding: 24px;
+  padding: 0;
+  max-width: 1400px;
+  margin: 0 auto;
 }
 
-/* ============================================================
-   LOADING STATE
-   ============================================================ */
-.loading-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 60px 20px;
-  color: #64748b;
-}
-
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid #f1f5f9;
-  border-top: 4px solid #2563eb;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin-bottom: 16px;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-/* ============================================================
-   HEADER
-   ============================================================ */
+/* ========== HEADER ========== */
 .role-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: 1.5rem;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 1rem;
 }
 
-.header-left h1 {
-  font-size: 24px;
-  font-weight: 700;
-  color: #1a1a2e;
-  margin: 0 0 4px 0;
+.role-header h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #1e3a8a;
+  margin: 0 0 0.25rem;
 }
 
-.header-left h1 i {
-  color: #2563eb;
-  margin-right: 8px;
+.role-header h1 i {
+  margin-right: 0.5rem;
 }
 
-.header-left p {
-  color: #64748b;
+.role-header p {
+  font-size: 0.85rem;
+  color: #6b7280;
   margin: 0;
 }
 
-.btn-primary {
-  padding: 8px 20px;
-  background: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  transition: all 0.2s;
-}
-
-.btn-primary:hover {
-  background: #1d4ed8;
-}
-
-.btn-primary:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* ============================================================
-   STATS ROW
-   ============================================================ */
+/* ========== STATS ========== */
 .stats-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 
 .stat-box {
   background: white;
   border-radius: 12px;
-  padding: 16px 20px;
-  text-align: center;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  padding: 1rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e5e7eb;
 }
 
 .stat-number {
-  display: block;
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: 700;
-  color: #1a1a2e;
+  color: #1e3a8a;
 }
 
 .stat-label {
-  font-size: 14px;
-  color: #64748b;
+  font-size: 0.85rem;
+  color: #6b7280;
+  margin-top: 0.25rem;
 }
 
-/* ============================================================
-   ROLE LIST
-   ============================================================ */
+/* ========== ROLE CARDS ========== */
 .role-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .role-card {
   background: white;
   border-radius: 12px;
-  padding: 20px 24px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e5e7eb;
+  overflow: hidden;
   transition: all 0.2s;
 }
 
@@ -1203,526 +1148,585 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  padding: 1rem 1.5rem;
+  background: #f8fafc;
+  border-bottom: 1px solid #e5e7eb;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 0.5rem;
 }
 
 .role-info h3 {
-  font-size: 18px;
+  font-size: 1.1rem;
   font-weight: 600;
   color: #1a1a2e;
-  margin: 0 0 4px 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  margin: 0 0 0.25rem;
 }
 
 .role-info p {
+  font-size: 0.85rem;
+  color: #6b7280;
   margin: 0;
-  color: #64748b;
-  font-size: 14px;
 }
 
 .system-badge {
-  font-size: 11px;
-  background: #dbeafe;
-  color: #2563eb;
-  padding: 2px 10px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
   border-radius: 12px;
-  font-weight: 500;
+  background: #e5e7eb;
+  color: #6b7280;
+  margin-left: 0.5rem;
 }
 
 .role-stats {
   display: flex;
-  gap: 16px;
-  font-size: 14px;
-  color: #64748b;
+  gap: 1rem;
+  font-size: 0.8rem;
+  color: #6b7280;
 }
 
 .role-stats i {
-  margin-right: 4px;
+  margin-right: 0.25rem;
 }
 
 .role-card-body {
-  margin-bottom: 12px;
+  padding: 1rem 1.5rem;
 }
 
 .assigned-components {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 0.75rem;
   flex-wrap: wrap;
 }
 
 .assigned-components .label {
-  font-size: 13px;
-  font-weight: 500;
-  color: #64748b;
-  padding-top: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6b7280;
+  padding-top: 0.25rem;
 }
 
 .component-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 0.5rem;
 }
 
 .component-tag {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 10px;
-  background: #f1f5f9;
-  border-radius: 12px;
-  font-size: 12px;
-  color: #1a1a2e;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  background: #eff6ff;
+  color: #1e40af;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
+  border: 1px solid transparent;
 }
 
 .component-tag:hover {
-  background: #e2e8f0;
+  background: #dbeafe;
+  border-color: #93c5fd;
 }
 
-.component-tag i {
-  font-size: 11px;
-  color: #64748b;
+.component-tag .action-summary {
+  font-size: 0.6rem;
+  color: #6b7280;
+  background: rgba(255, 255, 255, 0.5);
+  padding: 0.05rem 0.3rem;
+  border-radius: 3px;
 }
 
-.action-summary {
-  font-size: 10px;
-  color: #64748b;
-  background: #e2e8f0;
-  padding: 1px 6px;
-  border-radius: 10px;
-  margin-left: 4px;
-}
-
-.edit-actions-hint {
-  opacity: 0;
-  transition: opacity 0.2s;
-  font-size: 10px;
+.component-tag .edit-actions-hint {
+  font-size: 0.6rem;
   color: #94a3b8;
+  opacity: 0.6;
 }
 
 .component-tag:hover .edit-actions-hint {
   opacity: 1;
+  color: #3b82f6;
 }
 
 .no-components {
-  font-size: 13px;
+  font-size: 0.85rem;
   color: #94a3b8;
-  font-style: italic;
 }
 
 .role-card-footer {
   display: flex;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  border-top: 1px solid #e5e7eb;
+  background: #fafbfc;
 }
 
-.btn-edit, .btn-delete, .btn-users {
-  padding: 6px 14px;
+.role-card-footer button {
+  padding: 0.4rem 0.8rem;
   border: none;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 0.8rem;
+  font-weight: 500;
   cursor: pointer;
+  transition: all 0.2s;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  transition: all 0.2s;
+  gap: 0.35rem;
 }
 
 .btn-edit {
-  background: #dbeafe;
-  color: #2563eb;
+  background: #eff6ff;
+  color: #1e40af;
 }
 
 .btn-edit:hover {
-  background: #bfdbfe;
+  background: #dbeafe;
 }
 
 .btn-delete {
-  background: #fee2e2;
+  background: #fef2f2;
   color: #dc2626;
 }
 
 .btn-delete:hover {
-  background: #fecaca;
+  background: #fee2e2;
 }
 
 .btn-users {
-  background: #f1f5f9;
-  color: #64748b;
+  background: #f5f3ff;
+  color: #7c3aed;
 }
 
 .btn-users:hover {
-  background: #e2e8f0;
+  background: #ede9fe;
 }
 
-.btn-cancel {
-  padding: 8px 20px;
-  background: #f1f5f9;
-  color: #1a1a2e;
+/* ========== BUTTONS ========== */
+.btn-primary {
+  background: #1e3a8a;
+  color: white;
   border: none;
+  padding: 0.6rem 1.2rem;
   border-radius: 8px;
   cursor: pointer;
   font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.2s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #1a2d6e;
+  transform: translateY(-1px);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-cancel {
+  background: #f3f4f6;
+  color: #374151;
+  border: none;
+  border-radius: 8px;
+  padding: 0.6rem 1.2rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.2s;
 }
 
 .btn-cancel:hover {
-  background: #e2e8f0;
+  background: #e5e7eb;
 }
 
 .btn-sm {
-  padding: 4px 12px;
-  font-size: 13px;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.75rem;
+  border-radius: 4px;
 }
 
 .btn-outline {
   background: transparent;
-  color: #64748b;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d1d5db;
+  color: #4b5563;
 }
 
 .btn-outline:hover {
-  background: #f1f5f9;
+  background: #f3f4f6;
 }
 
-/* ============================================================
-   MODAL STYLES
-   ============================================================ */
+/* ========== LOADING ========== */
+.loading-state {
+  text-align: center;
+  padding: 3rem;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #e5e7eb;
+  border-top-color: #1e3a8a;
+  border-radius: 50%;
+  margin: 0 auto 1rem;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ========== NO ROLES ========== */
+.no-roles {
+  text-align: center;
+  padding: 3rem;
+  color: #6b7280;
+}
+
+.no-roles i {
+  font-size: 2.5rem;
+  color: #d1d5db;
+  margin-bottom: 0.5rem;
+}
+
+.no-roles h3 {
+  color: #1a1a2e;
+  margin: 0.5rem 0;
+}
+
+/* ========== MODALS ========== */
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
   backdrop-filter: blur(4px);
   display: flex;
-  align-items: center;
   justify-content: center;
-  z-index: 1000;
-  padding: 20px;
+  align-items: center;
+  padding: 1rem;
+  z-index: 9999;
+  animation: fadeIn 0.2s ease;
 }
 
 .modal-container {
-  background: white;
-  border-radius: 16px;
-  max-width: 800px;
   width: 100%;
-  max-height: 90vh;
+  background: #fff;
+  border-radius: 20px;
   overflow: hidden;
+  box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+  animation: modalPop 0.25s ease;
+  max-height: 95vh;
+  display: flex;
+  flex-direction: column;
 }
 
-.modal-container.large {
-  max-width: 900px;
-}
-
-.modal-container.medium {
-  max-width: 600px;
-}
+.modal-container.large { max-width: 900px; }
+.modal-container.medium { max-width: 650px; }
+.modal-container.small { max-width: 500px; }
 
 .modal-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e5e7eb;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 20px 24px;
-  border-bottom: 1px solid #e2e8f0;
+  justify-content: space-between;
+  background: linear-gradient(135deg, #1e3a8a, #2563eb);
+  color: white;
+  flex-shrink: 0;
 }
 
 .modal-header h2 {
   margin: 0;
-  font-size: 20px;
+  color: white;
+  font-size: 1.15rem;
   font-weight: 600;
 }
 
 .modal-header h2 small {
-  font-size: 14px;
-  color: #64748b;
+  font-size: 0.8rem;
   font-weight: 400;
+  opacity: 0.8;
+  margin-left: 0.5rem;
 }
 
-.close-btn {
-  background: none;
-  border: none;
-  font-size: 28px;
-  color: #94a3b8;
-  cursor: pointer;
-  padding: 0 8px;
-}
-
-.close-btn:hover {
-  color: #1a1a2e;
+.modal-header h2 i {
+  margin-right: 0.5rem;
 }
 
 .modal-body {
-  padding: 24px;
-  max-height: calc(90vh - 140px);
+  padding: 1.5rem;
   overflow-y: auto;
+  flex: 1;
 }
 
 .modal-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e5e7eb;
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 12px;
-  padding: 16px 24px;
-  border-top: 1px solid #e2e8f0;
+  gap: 0.75rem;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.close-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.15);
+  color: white;
+  cursor: pointer;
+  font-size: 1.3rem;
+  transition: 0.2s;
+}
+
+.close-btn:hover {
+  background: rgba(255,255,255,0.25);
 }
 
 .selected-count {
-  font-size: 14px;
-  color: #64748b;
+  font-size: 0.85rem;
+  color: #6b7280;
   margin-right: auto;
 }
 
-/* ============================================================
-   FORM STYLES
-   ============================================================ */
+/* ========== FORM SECTIONS ========== */
 .form-section {
-  margin-bottom: 24px;
+  margin-bottom: 1.5rem;
 }
 
 .form-section h4 {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   color: #1a1a2e;
-  margin: 0 0 4px 0;
-}
-
-.form-section .hint {
-  font-size: 13px;
-  color: #94a3b8;
-  margin: 0 0 12px 0;
+  margin: 0 0 0.75rem;
 }
 
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  margin-bottom: 0.75rem;
 }
 
 .form-group label {
-  font-size: 14px;
-  font-weight: 500;
-  color: #1a1a2e;
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.25rem;
 }
 
-.form-group input {
-  padding: 8px 12px;
-  border: 2px solid #e2e8f0;
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  border: 1px solid #d1d5db;
   border-radius: 8px;
-  font-size: 14px;
-  transition: all 0.2s;
+  padding: 0.6rem 0.8rem;
+  transition: 0.2s;
+  font-size: 0.9rem;
 }
 
-.form-group input:focus {
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
   outline: none;
   border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
 }
 
-/* ============================================================
-   COMPONENT ASSIGNMENT CARD (MODAL)
-   ============================================================ */
+/* ========== COMPONENT ASSIGNMENT ========== */
 .component-assignment-section {
-  margin-top: 8px;
+  margin-top: 0.5rem;
 }
 
 .component-card {
   background: #f8fafc;
-  border: 2px solid #e2e8f0;
   border-radius: 12px;
-  padding: 20px;
-  transition: all 0.2s;
-}
-
-.component-card:hover {
-  border-color: #cbd5e1;
+  padding: 1.25rem;
+  border: 1px solid #e5e7eb;
 }
 
 .component-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 0.5rem;
 }
 
 .card-header-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.5rem;
 }
 
 .card-header-left i {
-  color: #2563eb;
-  font-size: 20px;
+  color: #1e3a8a;
 }
 
 .card-header-left h4 {
   margin: 0;
-  font-size: 16px;
+  font-size: 0.95rem;
   font-weight: 600;
   color: #1a1a2e;
 }
 
 .component-count-badge {
-  background: #2563eb;
-  color: white;
-  padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 13px;
+  font-size: 0.75rem;
   font-weight: 500;
+  padding: 0.2rem 0.6rem;
+  border-radius: 12px;
+  background: #dbeafe;
+  color: #1e40af;
 }
 
-.component-card .hint {
-  font-size: 13px;
-  color: #64748b;
-  margin: 0 0 16px 0;
-  padding-left: 34px;
+.hint {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin: 0 0 0.75rem;
 }
 
-.component-card .component-toolbar {
-  background: white;
-  padding: 12px;
-  border-radius: 8px;
-  margin-bottom: 12px;
-  border: 1px solid #e2e8f0;
+.component-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
 }
 
-.component-card .modal-component-grid {
-  background: white;
-  border-radius: 8px;
-  padding: 8px;
-  border: 1px solid #e2e8f0;
-  max-height: 350px;
-  overflow-y: auto;
+.component-toolbar .search-box {
+  flex: 1;
+  position: relative;
+  min-width: 150px;
 }
 
-.component-card .no-components {
-  background: white;
-  border-radius: 8px;
-  padding: 30px;
-  border: 1px solid #e2e8f0;
+.component-toolbar .search-box i {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ca3af;
 }
 
-/* Modal Component Grid Items */
+.component-toolbar .search-box input {
+  width: 100%;
+  padding: 0.4rem 0.6rem 0.4rem 2rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* ========== COMPONENT GRID ========== */
 .modal-component-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 8px;
-  padding: 4px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.5rem;
+  max-height: 250px;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.modal-component-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal-component-grid::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.modal-component-grid::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
 }
 
 .modal-component-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border: 2px solid #f1f5f9;
-  border-radius: 8px;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  background: white;
+  border-radius: 6px;
+  border: 1px solid #e5e7eb;
+  cursor: pointer;
   transition: all 0.2s;
   flex-wrap: wrap;
-  cursor: pointer;
 }
 
 .modal-component-item:hover {
-  border-color: #dbeafe;
-  background: #f8fafc;
+  border-color: #94a3b8;
 }
 
 .modal-component-item.selected {
-  border-color: #2563eb;
+  border-color: #1e3a8a;
   background: #eff6ff;
 }
 
 .modal-component-check {
-  font-size: 18px;
+  font-size: 1rem;
   color: #94a3b8;
   flex-shrink: 0;
-  cursor: pointer;
 }
 
 .modal-component-item.selected .modal-component-check {
-  color: #2563eb;
+  color: #1e3a8a;
 }
 
 .modal-component-info {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: #1a1a2e;
+  gap: 0.35rem;
   flex: 1;
-  cursor: pointer;
+  min-width: 0;
 }
 
 .modal-component-info i {
-  color: #64748b;
+  font-size: 0.8rem;
+  color: #6b7280;
+  flex-shrink: 0;
+}
+
+.modal-component-info span {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #1a1a2e;
+}
+
+.modal-component-info .component-key {
+  font-size: 0.6rem;
+  color: #94a3b8;
+  background: #f1f5f9;
+  padding: 0.05rem 0.3rem;
+  border-radius: 3px;
 }
 
 .modal-component-actions {
   display: flex;
-  gap: 4px;
-  margin-left: auto;
+  gap: 0.25rem;
   flex-wrap: wrap;
-  padding: 4px 8px;
-  background: #f8fafc;
-  border-radius: 6px;
-  cursor: default;
-}
-
-/* Toolbar inside modal */
-.component-card .component-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.component-card .search-box {
-  display: flex;
-  align-items: center;
-  background: #f1f5f9;
-  border-radius: 8px;
-  padding: 0 12px;
-  flex: 1;
-  min-width: 200px;
-}
-
-.component-card .search-box i {
-  color: #94a3b8;
-}
-
-.component-card .search-box input {
-  border: none;
-  background: transparent;
-  padding: 8px 8px;
-  font-size: 14px;
   width: 100%;
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px dashed #e5e7eb;
 }
 
-.component-card .search-box input:focus {
-  outline: none;
-}
-
-.component-card .toolbar-actions {
-  display: flex;
-  gap: 8px;
-}
-
-/* Action Toggles (shared) */
 .action-toggle {
   display: flex;
   align-items: center;
@@ -1731,28 +1735,27 @@ onMounted(() => {
 .toggle-label {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 0.35rem;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 0.7rem;
+  color: #4b5563;
 }
 
-.action-name {
+.toggle-label .action-name {
   text-transform: capitalize;
-  font-size: 10px;
-  color: #64748b;
-  min-width: 14px;
 }
 
+/* ========== TOGGLE SWITCH ========== */
 .toggle-switch {
   position: relative;
-  width: 40px;
-  height: 22px;
+  width: 30px;
+  height: 16px;
   flex-shrink: 0;
 }
 
 .toggle-switch.small {
-  width: 28px;
-  height: 16px;
+  width: 24px;
+  height: 13px;
 }
 
 .toggle-switch input {
@@ -1761,92 +1764,82 @@ onMounted(() => {
   height: 0;
 }
 
-.toggle-slider {
+.toggle-switch .toggle-slider {
   position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: #cbd5e1;
-  transition: 0.3s;
-  border-radius: 22px;
+  inset: 0;
+  background: #d1d5db;
+  border-radius: 16px;
+  transition: all 0.3s;
 }
 
-.toggle-slider::before {
+.toggle-switch .toggle-slider::before {
   content: '';
   position: absolute;
-  height: 16px;
-  width: 16px;
-  left: 3px;
-  bottom: 3px;
+  height: 12px;
+  width: 12px;
+  left: 2px;
+  bottom: 2px;
   background: white;
-  transition: 0.3s;
   border-radius: 50%;
+  transition: all 0.3s;
 }
 
 .toggle-switch.small .toggle-slider::before {
-  height: 10px;
-  width: 10px;
-  left: 3px;
-  bottom: 3px;
+  height: 9px;
+  width: 9px;
+  left: 2px;
+  bottom: 2px;
 }
 
 .toggle-switch input:checked + .toggle-slider {
-  background: #2563eb;
+  background: #1e3a8a;
 }
 
 .toggle-switch input:checked + .toggle-slider::before {
-  transform: translateX(18px);
+  transform: translateX(14px);
 }
 
 .toggle-switch.small input:checked + .toggle-slider::before {
-  transform: translateX(12px);
+  transform: translateX(11px);
 }
 
-/* ============================================================
-   ACTIONS MODAL DETAILED
-   ============================================================ */
+/* ========== ACTIONS DETAILED ========== */
 .actions-info {
-  margin-bottom: 16px;
+  margin-bottom: 1rem;
 }
 
 .actions-info p {
-  margin: 0 0 4px 0;
-  color: #1a1a2e;
+  margin: 0.25rem 0;
+  font-size: 0.9rem;
+  color: #4b5563;
 }
 
 .actions-info .hint {
-  color: #64748b;
-  font-size: 13px;
+  font-size: 0.8rem;
+  color: #6b7280;
 }
 
 .actions-grid-detailed {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 16px 0;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
 }
 
 .action-item-detailed {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 14px;
+  padding: 0.5rem 0.75rem;
   background: #f8fafc;
   border-radius: 8px;
-  border-left: 3px solid #e2e8f0;
-  transition: all 0.2s;
-}
-
-.action-item-detailed:hover {
-  background: #f1f5f9;
+  border: 1px solid #e5e7eb;
 }
 
 .action-info {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .action-icon {
@@ -1856,175 +1849,182 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
-  color: #94a3b8;
-  background: #e2e8f0;
+  background: #e5e7eb;
+  color: #6b7280;
+  font-size: 0.8rem;
 }
 
 .action-icon.allowed {
+  background: #d1fae5;
   color: #16a34a;
-  background: #dcfce7;
 }
 
 .action-name-detailed {
-  font-weight: 600;
+  font-size: 0.85rem;
+  font-weight: 500;
   color: #1a1a2e;
   text-transform: capitalize;
 }
 
 .action-description {
-  font-size: 12px;
-  color: #64748b;
+  font-size: 0.7rem;
+  color: #6b7280;
 }
 
 .action-toggle-detailed {
   display: flex;
   align-items: center;
-  gap: 12px;
 }
 
 .action-status {
-  font-size: 12px;
+  font-size: 0.7rem;
   font-weight: 500;
-  min-width: 50px;
-  text-align: right;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  margin-right: 0.5rem;
 }
 
 .action-status.allowed {
+  background: #d1fae5;
   color: #16a34a;
 }
 
 .action-status:not(.allowed) {
+  background: #fee2e2;
   color: #dc2626;
 }
 
-/* ============================================================
-   PRESETS
-   ============================================================ */
+/* ========== ACTIONS PRESETS ========== */
 .actions-presets {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 0;
-  border-top: 1px solid #f1f5f9;
+  gap: 0.5rem;
   flex-wrap: wrap;
+  padding-top: 0.5rem;
+  border-top: 1px solid #e5e7eb;
 }
 
 .preset-label {
-  font-size: 13px;
+  font-size: 0.8rem;
+  color: #6b7280;
   font-weight: 500;
-  color: #64748b;
 }
 
 .preset-btn {
-  padding: 4px 12px;
-  border: 1px solid #e2e8f0;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid #e5e7eb;
   border-radius: 4px;
   background: white;
-  font-size: 12px;
+  font-size: 0.7rem;
+  color: #4b5563;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .preset-btn:hover {
-  background: #f1f5f9;
+  background: #f3f4f6;
   border-color: #94a3b8;
 }
 
-/* ============================================================
-   USER LIST
-   ============================================================ */
+/* ========== USER ASSIGNMENT ========== */
 .user-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   max-height: 300px;
   overflow-y: auto;
 }
 
 .user-item {
-  padding: 8px 4px;
-  border-bottom: 1px solid #f1f5f9;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  transition: all 0.2s;
 }
 
-.user-item:last-child {
-  border-bottom: none;
+.user-item:hover {
+  background: #f8fafc;
 }
 
 .checkbox-label {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
   cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 6px;
-  transition: all 0.2s;
-}
-
-.checkbox-label:hover {
-  background: #f8fafc;
+  width: 100%;
 }
 
 .checkbox-label input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  accent-color: #2563eb;
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
   flex-shrink: 0;
 }
 
 .user-info {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
   flex-wrap: wrap;
+  flex: 1;
 }
 
 .user-name {
   font-weight: 500;
   color: #1a1a2e;
+  font-size: 0.9rem;
 }
 
 .user-email {
-  font-size: 13px;
-  color: #64748b;
+  font-size: 0.8rem;
+  color: #6b7280;
 }
 
 .user-role-badge {
-  font-size: 11px;
-  background: #f1f5f9;
-  color: #64748b;
-  padding: 2px 10px;
+  font-size: 0.65rem;
+  font-weight: 500;
+  padding: 0.1rem 0.5rem;
   border-radius: 12px;
+  background: #e5e7eb;
+  color: #4b5563;
 }
 
-/* ============================================================
-   EMPTY STATES
-   ============================================================ */
-.no-roles,
-.no-components {
-  text-align: center;
-  padding: 40px;
-  color: #94a3b8;
+/* ========== ANIMATIONS ========== */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-.no-roles i,
-.no-components i {
-  font-size: 48px;
-  margin-bottom: 16px;
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-.no-roles h3 {
-  color: #1a1a2e;
-  margin: 0 0 8px 0;
-}
-
-.no-roles p {
-  margin: 0 0 16px 0;
-}
-
-/* ============================================================
-   RESPONSIVE
-   ============================================================ */
-@media (max-width: 768px) {
+/* ========== RESPONSIVE ========== */
+@media (max-width: 1024px) {
+  .stats-row {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  
   .form-row {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .role-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .stats-row {
+    grid-template-columns: 1fr 1fr;
   }
   
   .role-card-header {
@@ -2032,60 +2032,60 @@ onMounted(() => {
   }
   
   .role-stats {
-    justify-content: flex-start;
+    width: 100%;
+  }
+  
+  .modal-container.large,
+  .modal-container.medium {
+    max-width: 100%;
+    margin: 0 0.5rem;
   }
   
   .modal-component-grid {
     grid-template-columns: 1fr;
+    max-height: 200px;
   }
   
-  .modal-component-item {
+  .component-toolbar {
     flex-direction: column;
-    align-items: flex-start;
   }
   
-  .modal-component-actions {
-    margin-left: 36px;
-    margin-top: 4px;
+  .component-toolbar .search-box {
     width: 100%;
   }
   
-  .actions-grid-detailed {
-    gap: 4px;
+  .modal-footer {
+    flex-direction: column;
+  }
+  
+  .modal-footer .selected-count {
+    margin-right: 0;
   }
   
   .action-item-detailed {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: 0.5rem;
   }
   
   .action-toggle-detailed {
     width: 100%;
     justify-content: space-between;
   }
-  
-  .component-card .component-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  
-  .component-card .toolbar-actions {
-    justify-content: flex-end;
+}
+
+@media (max-width: 480px) {
+  .stats-row {
+    grid-template-columns: 1fr;
   }
   
   .role-card-footer {
     flex-wrap: wrap;
   }
   
-  .component-card-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-  
-  .component-card .hint {
-    padding-left: 0;
+  .role-card-footer button {
+    flex: 1;
+    justify-content: center;
   }
 }
 </style>

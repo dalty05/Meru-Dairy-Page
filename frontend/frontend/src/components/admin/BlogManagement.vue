@@ -1,4 +1,3 @@
-<!-- frontend/src/components/admin/BlogManagement.vue -->
 <template>
   <div class="blog-management">
     <!-- Header -->

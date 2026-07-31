@@ -1,4 +1,3 @@
-<!-- frontend/src/components/admin/JobManagement.vue -->
 <template>
   <div class="job-management">
     <!-- Header -->

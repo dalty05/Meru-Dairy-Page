@@ -1,45 +1,35 @@
-// frontend/src/router/index.js
+
 
 import { createRouter, createWebHistory } from 'vue-router'
 import authService from '@/services/auth'
 import permissionService from '@/services/permissionService'
 
-// ============================================================
+ 
 // LAYOUTS
-// ============================================================
+ 
 
 import AdminLayout from '@/layouts/AdminLayout.vue'
 import PublicLayout from '@/layouts/PublicLayout.vue'
 
-// ============================================================
 // PUBLIC VIEWS
-// ============================================================
 
 import Home from '../views/Home.vue'
 import ProductDetail from '../views/ProductDetail.vue'
 import ReferralRedirect from '../views/ReferralRedirect.vue'
 
-// ============================================================
 // AUTH VIEWS
-// ============================================================
 
 import AdminLogin from '../views/admin/Login.vue'
 import AdminRegister from '../views/admin/Register.vue'
 import ForgotPassword from '../views/admin/ForgotPassword.vue'
 import ResetPassword from '../views/admin/ResetPassword.vue'
 
-// ============================================================
 // ADMIN DASHBOARD
-// ============================================================
 
 import AdminDashboard from '../views/admin/Dashboard.vue'
 
-// ============================================================
 // DYNAMIC COMPONENT REGISTRY
-// ============================================================
 
-// This maps database component keys to actual Vue components
-// The keys must match the 'key' field in dashboard_components table
 const componentRegistry = {
   // Core Components
   'overview': () => import('@/components/admin/Overview.vue'),
@@ -74,14 +64,10 @@ const componentRegistry = {
   'profile': () => import('@/components/admin/MyProfile.vue'),
 }
 
-// ============================================================
 // ROUTES
-// ============================================================
 
 const routes = [
-  // ============================================================
-  // PUBLIC ROUTES (PublicLayout)
-  // ============================================================
+  // PUBLIC ROUTES 
   {
     path: '/',
     component: PublicLayout,
@@ -101,18 +87,14 @@ const routes = [
     ]
   },
   
-  // ============================================================
   // REFERRAL REDIRECT
-  // ============================================================
   { 
     path: '/r/:code', 
     name: 'ReferralRedirect', 
     component: ReferralRedirect 
   },
   
-  // ============================================================
   // AUTH ROUTES (No Layout)
-  // ============================================================
   {
     path: '/admin/login',
     name: 'AdminLogin',
@@ -138,9 +120,8 @@ const routes = [
     meta: { title: 'Reset Password | Mount Kenya Milk', guestOnly: true }
   },
   
-  // ============================================================
   // ADMIN ROUTES 
-  // ============================================================
+  
   {
     path: '/admin',
     component: AdminLayout,
@@ -216,9 +197,9 @@ const routes = [
     ]
   },
   
-  // ============================================================
+   
   // LEGACY REDIRECTS
-  // ============================================================
+   
   {
     path: '/tour-manager',
     redirect: '/admin/dashboard?tab=tours'
@@ -244,18 +225,18 @@ const routes = [
     redirect: '/admin/dashboard?tab=tour-staff'
   },
   
-  // ============================================================
+   
   // CATCH ALL
-  // ============================================================
+   
   {
     path: '/:pathMatch(.*)*',
     redirect: '/'
   }
 ]
 
-// ============================================================
+ 
 // ROUTER INSTANCE
-// ============================================================
+ 
 
 const router = createRouter({
   history: createWebHistory(),
@@ -275,9 +256,9 @@ const router = createRouter({
   }
 })
 
-// ============================================================
+ 
 // NAVIGATION GUARD
-// ============================================================
+ 
 
 router.beforeEach(async (to, from, next) => {
   // Update page title

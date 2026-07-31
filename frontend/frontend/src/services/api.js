@@ -11,8 +11,6 @@ const api = axios.create({
 })
 
 
-// frontend/src/services/api.js
-
 //   Add request caching
 const cache = new Map()
 const CACHE_TTL = 300000 // 5 minutes

@@ -12,11 +12,12 @@
 
     <div class="initiatives-grid">
       <div v-for="initiative in initiatives" :key="initiative.id" class="initiative-card">
-        <div class="initiative-icon">{{ initiative.icon }}</div>
+        <div class="initiative-icon">
+          <i :class="initiative.icon"></i>
+        </div>
         <div class="initiative-info">
           <h4>{{ initiative.title }}</h4>
           <p>{{ initiative.shortDescription }}</p>
-          
         </div>
       </div>
     </div>
@@ -49,39 +50,39 @@ import { toast } from 'vue3-toastify'
 const initiatives = [
   {
     id: 1,
-    icon: '👨‍🌾',
+    icon: 'fas fa-chalkboard-teacher',
     title: 'Farmer Training Programs',
     shortDescription: 'Free training on modern dairy farming techniques, animal health, and sustainable practices.'
   },
   {
     id: 2,
-    icon: '🏥',
-    title: 'Community Healthcare',
-    shortDescription: 'Medical camps and health insurance for farmers and their families.'
-  },
-  {
-    id: 3,
-    icon: '📚',
-    title: 'Education Support',
-    shortDescription: 'Scholarships and educational materials for farmers\' children.'
-  },
-  {
-    id: 4,
-    icon: '🌱',
+    icon: 'fas fa-leaf',
     title: 'Environmental Sustainability',
     shortDescription: 'Water conservation, tree planting, and eco-friendly farming practices.'
   },
   {
-    id: 5,
-    icon: '👩‍🎓',
+    id: 3,
+    icon: 'fas fa-user-graduate',
     title: 'Youth Empowerment',
     shortDescription: 'Internship and apprenticeship programs for young people.'
   },
   {
-    id: 6,
-    icon: '💧',
+    id: 4,
+    icon: 'fas fa-tint',
     title: 'Water Conservation',
     shortDescription: 'Clean water access and conservation programs for farming communities.'
+  },
+  {
+    id: 5,
+    icon: 'fas fa-users',
+    title: 'Community Empowerment',
+    shortDescription: 'Building strong, self-reliant communities through various support programs.'
+  },
+  {
+    id: 6,
+    icon: 'fas fa-tree',
+    title: 'Environmental Conservation',
+    shortDescription: 'Tree planting and environmental awareness campaigns in farming areas.'
   }
 ]
 
@@ -152,6 +153,7 @@ const showInitiativeDetails = (initiative) => {
   background: #f8fafc;
   border-radius: 12px;
   transition: all 0.3s;
+  align-items: flex-start;
 }
 
 .initiative-card:hover {
@@ -160,8 +162,22 @@ const showInitiativeDetails = (initiative) => {
 }
 
 .initiative-icon {
-  font-size: 2rem;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 50%;
+  background: #e0e7ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1e3a8a;
+  font-size: 1rem;
   flex-shrink: 0;
+}
+
+.initiative-card:hover .initiative-icon {
+  background: #f59e0b;
+  color: white;
 }
 
 .initiative-info {
@@ -177,7 +193,7 @@ const showInitiativeDetails = (initiative) => {
 .initiative-info p {
   color: #666;
   font-size: 0.75rem;
-  margin: 0 0 0.5rem;
+  margin: 0;
   line-height: 1.4;
 }
 
@@ -193,6 +209,7 @@ const showInitiativeDetails = (initiative) => {
   font-size: 0.7rem;
   transition: gap 0.3s;
   padding: 0;
+  margin-top: 0.25rem;
 }
 
 .btn-details:hover {
@@ -204,7 +221,7 @@ const showInitiativeDetails = (initiative) => {
   display: flex;
   justify-content: space-around;
   gap: 1rem;
-  padding: 1rem;
+  padding: 1.25rem;
   background: #f0f4ff;
   border-radius: 12px;
 }
@@ -239,6 +256,7 @@ const showInitiativeDetails = (initiative) => {
 
 .modal-footer-note i {
   color: #f59e0b;
+  font-size: 1rem;
 }
 
 .modal-footer-note strong {

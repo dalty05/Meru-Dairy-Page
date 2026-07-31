@@ -1,4 +1,3 @@
-<!-- frontend/src/components/partner/PartnerReferralLinks.vue -->
 <template>
   <div class="partner-referral-links">
     <!-- Page Header -->
@@ -439,7 +438,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* ✅ Remove partner-layout wrapper - this component sits inside the admin layout */
 .partner-referral-links {
   width: 100%;
   max-width: 100%;

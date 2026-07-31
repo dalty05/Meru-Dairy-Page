@@ -184,9 +184,9 @@ ChartJS.register(
   ArcElement
 )
 
-// ============================================================
+ 
 // STATE
-// ============================================================
+ 
 const loading = ref(false)
 const stats = ref({
   totalBookings: 0,
@@ -222,9 +222,9 @@ const dateRangeLabel = computed(() => {
   return `${format(start, 'MMM d')} - ${format(end, 'MMM d, yyyy')}`
 })
 
-// ============================================================
+ 
 // METHODS
-// ============================================================
+ 
 const loadReports = async () => {
   loading.value = true
   try {
@@ -488,9 +488,9 @@ const exportReport = async (format) => {
   }
 }
 
-// ============================================================
+ 
 // LIFECYCLE
-// ============================================================
+ 
 onMounted(() => {
   loadReports()
 })

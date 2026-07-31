@@ -536,7 +536,7 @@ const resetPartnerPassword = async (userId) => {
 }
 
 const deletePartner = async (userId) => {
-  if (confirm('⚠️ WARNING: This will permanently delete this partner and all their data. This action cannot be undone. Are you sure?')) {
+  if (confirm('  WARNING: This will permanently delete this partner and all their data. This action cannot be undone. Are you sure?')) {
     try {
       await api.delete(`/admin/users/${userId}`)
       showNotification('Partner deleted successfully')

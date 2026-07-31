@@ -23,9 +23,9 @@ class AuthService {
     }
   }
 
-  // ============================================================
+   
   // AUTHENTICATION METHODS
-  // ============================================================
+   
 
   async loginStep1(email, password) {
     try {
@@ -102,9 +102,9 @@ class AuthService {
     }
   }
 
-  // ============================================================
+   
   // PROFILE METHODS
-  // ============================================================
+   
 
   async getProfile() {
     try {
@@ -160,9 +160,9 @@ class AuthService {
     }
   }
 
-  // ============================================================
+   
   // PERMISSION MANAGEMENT
-  // ============================================================
+   
 
   async loadPermissions() {
     try {
@@ -194,9 +194,9 @@ class AuthService {
     }
   }
 
-  // ============================================================
+   
   // USER DATA MANAGEMENT
-  // ============================================================
+   
 
   setUser(user) {
     this.user = user
@@ -242,9 +242,9 @@ class AuthService {
     return !!user
   }
 
-  // ============================================================
+   
   // ROLE-BASED METHODS
-  // ============================================================
+   
 
   getRoleBasedDashboard() {
     const user = this.getUser()
@@ -292,9 +292,9 @@ class AuthService {
     return roleMap[user.role] || user.role
   }
 
-  // ============================================================
+   
   // ROLE CHECKS
-  // ============================================================
+   
 
   hasRole(role) {
     const user = this.getUser()
@@ -341,9 +341,9 @@ class AuthService {
     return 'user'
   }
 
-  // ============================================================
+   
   // PERMISSION HELPERS
-  // ============================================================
+   
 
   canAccessTourPortal() {
     return this.isTourStaff()

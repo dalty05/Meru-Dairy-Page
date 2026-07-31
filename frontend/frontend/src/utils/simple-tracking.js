@@ -1,11 +1,3 @@
-// src/utils/simple-tracking.js
-
-/**
- * Lightweight referral tracking for navigation clicks
- * Tracks user behavior after clicking referral links
- */
-
-// Generate a unique session ID
 function getSessionId() {
   let sessionId = sessionStorage.getItem('referral_session_id')
   if (!sessionId) {
@@ -20,6 +12,12 @@ function getScreenSize() {
   return `${window.innerWidth}x${window.innerHeight}`
 }
 
+//   Get the base URL dynamically
+function getBaseUrl() {
+  // Use the current origin (handles both localhost and production)
+  return window.location.origin
+}
+
 export function initReferralTracking() {
   // Check if user came from a referral link
   const urlParams = new URLSearchParams(window.location.search)
@@ -30,7 +28,6 @@ export function initReferralTracking() {
   const finalReferralCode = referralCode || (cookieReferral ? cookieReferral.split('=')[1] : null)
   
   if (!finalReferralCode) {
-  
     return
   }
 
@@ -54,19 +51,12 @@ export function initReferralTracking() {
 
   // Track all navigation clicks
   document.addEventListener('click', function trackNavigation(e) {
-    // Find the closest link element
     const link = e.target.closest('a')
     
-    // Only track if it's a link
     if (!link) return
-    
-    // Skip if it's an external link or has no href
     if (!link.href || link.href.startsWith('javascript:')) return
-    
-    // Skip if it's a hash link (same page navigation)
     if (link.href === window.location.href || link.href === window.location.href + '#') return
 
-    // Prepare tracking data
     const trackingData = {
       referralCode: finalReferralCode,
       sessionId: sessionId,
@@ -85,10 +75,10 @@ export function initReferralTracking() {
     sendTrackingData(trackingData)
   })
 
+  // Track exit with beacon
   window.addEventListener('beforeunload', function() {
     const timeSpent = Math.floor((Date.now() - startTime) / 1000)
     
-    // Only track if they spent more than 3 seconds
     if (timeSpent > 3) {
       const exitData = {
         referralCode: finalReferralCode,
@@ -99,12 +89,11 @@ export function initReferralTracking() {
         pageTitle: document.title,
         screenSize: getScreenSize()
       }
-  
+      
+      //   Use sendBeacon with proper headers
       if (navigator.sendBeacon) {
-        navigator.sendBeacon(
-          '/api/admin/referral/track-nav',
-          JSON.stringify(exitData)
-        )
+        const blob = new Blob([JSON.stringify(exitData)], { type: 'application/json' })
+        navigator.sendBeacon('/api/admin/referral/track-nav', blob)
       } else {
         // Fallback to fetch
         sendTrackingData(exitData)
@@ -112,14 +101,13 @@ export function initReferralTracking() {
     }
   })
 
-  // Track scroll depth (simple version)
+  // Track scroll depth
   let maxScrollDepth = 0
   window.addEventListener('scroll', function() {
     const scrollHeight = document.documentElement.scrollHeight - window.innerHeight
     const scrolled = window.scrollY
     const percentage = Math.round((scrolled / scrollHeight) * 100)
     
-    // Only track at thresholds
     if (percentage >= 25 && maxScrollDepth < 25) {
       maxScrollDepth = 25
       trackAction({
@@ -168,18 +156,19 @@ export function initReferralTracking() {
   })
 }
 
-// Track an action
 function trackAction(data) {
   sendTrackingData(data)
 }
 
-// Send tracking data to backend
+//   Updated sendTrackingData with proper headers and retry
 async function sendTrackingData(data) {
   try {
+    //   Ensure we have the correct headers
     const response = await fetch('/api/admin/referral/track-nav', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'Accept': 'application/json'
       },
       body: JSON.stringify(data)
     })
@@ -188,6 +177,21 @@ async function sendTrackingData(data) {
       throw new Error(`HTTP error! status: ${response.status}`)
     }
   } catch (error) {
-    
   }
+}
+
+//   Export a function to manually track custom events
+export function trackCustomEvent(eventData) {
+  const urlParams = new URLSearchParams(window.location.search)
+  const referralCode = urlParams.get('ref') || 
+    document.cookie.split('; ').find(row => row.startsWith('referral_code='))?.split('=')[1]
+  
+  if (!referralCode) return
+  
+  sendTrackingData({
+    referralCode: referralCode,
+    sessionId: getSessionId(),
+    action: eventData.action || 'custom',
+    ...eventData
+  })
 }

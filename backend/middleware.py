@@ -1,9 +1,7 @@
 from flask import request, jsonify, current_app
 from flask_login import current_user
-
-# ============================================================
-# PUBLIC ROUTES 
-# ============================================================
+ 
+# PUBLIC ROUTES  
 
 PUBLIC_ROUTES = [
     # Health and static
@@ -43,10 +41,8 @@ PUBLIC_ROUTES = [
     '/api/tour/availability',
     '/api/tour/booking',
 ]
-
-# ============================================================
-# BYPASS ROUTES 
-# ============================================================
+ 
+# BYPASS ROUTES  
 
 BYPASS_ROUTES = [
     '/api/admin/check-auth',
@@ -61,10 +57,8 @@ BYPASS_ROUTES = [
     '/api/admin/permissions/check',
     '/api/admin/upload',
 ]
-
-# ============================================================
-# PERMISSION MIDDLEWARE
-# ============================================================
+ 
+# PERMISSION MIDDLEWARE 
 
 def permission_middleware():
     """
@@ -85,17 +79,15 @@ def permission_middleware():
     
     # 4. Check authentication
     if not current_user.is_authenticated:
-        current_app.logger.warning(f"🔒 Unauthenticated access attempt: {method} {path}")
+        current_app.logger.warning(f" Unauthenticated access attempt: {method} {path}")
         return jsonify({'error': 'Authentication required'}), 401
     
     # 5. Log authenticated access
     current_app.logger.debug(f"  Authenticated: {current_user.email} -> {method} {path}")
         
     return None
-
-# ============================================================
-# HELPER FUNCTIONS
-# ============================================================
+ 
+# HELPER FUNCTIONS 
 
 def is_public_route(path):
     """Check if path is publicly accessible without authentication"""

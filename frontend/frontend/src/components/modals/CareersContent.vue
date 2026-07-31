@@ -1,4 +1,3 @@
-<!-- frontend/src/components/modals/CareersContent.vue -->
 <template>
   <div class="careers-content">
     <!-- Loading State -->
@@ -78,7 +77,6 @@
         
         <div class="modal-body" v-if="selectedJob">
           <div class="detail-grid">
-            <!-- Left Column - Main Content -->
             <div class="detail-main">
               <!-- Description -->
               <div class="detail-section" v-if="selectedJob.description">
@@ -93,7 +91,6 @@
               </div>
             </div>
             
-            <!-- Right Column - Sidebar -->
             <div class="detail-sidebar">
               <!-- Requirements -->
               <div class="detail-section" v-if="selectedJob.requirements">
@@ -133,7 +130,7 @@
           </div>
           
           <div class="apply-actions">
-            <button @click="closeDetailModal; openApplicationForm(selectedJob)" class="btn-apply-large">
+            <button @click="openApplicationForm(selectedJob)" class="btn-apply-large">
               <i class="fas fa-paper-plane"></i> Apply for this Position
             </button>
           </div>
@@ -141,7 +138,7 @@
       </div>
     </div>
     
-    <!-- Job Application Form Modal -->
+    <!-- Job Application Form Modal - Standalone -->
     <div class="modal-overlay" v-if="showApplicationForm" @click.self="closeApplicationForm">
       <div class="modal-container modal-application">
         <div class="modal-header">
@@ -287,8 +284,11 @@ const closeDetailModal = () => {
 }
 
 const openApplicationForm = (job) => {
+  //   Close the detail modal first
+  showJobDetail.value = false
+  
+  //   Then open the application form
   selectedJob.value = job
-  closeDetailModal()
   showApplicationForm.value = true
   application.value = {
     first_name: '',
@@ -597,7 +597,7 @@ onMounted(() => {
 }
 
 /* ========================================
-   MODAL OVERLAY & CONTAINER - FIXED HEIGHT
+   MODAL OVERLAY & CONTAINER
    ======================================== */
 .modal-overlay {
   position: fixed;
@@ -643,7 +643,7 @@ onMounted(() => {
 }
 
 /* ========================================
-   JOB DETAIL MODAL - FIXED HEIGHT
+   JOB DETAIL MODAL
    ======================================== */
 .modal-detail {
   max-width: 1000px;
@@ -843,7 +843,7 @@ onMounted(() => {
 }
 
 /* ========================================
-   APPLICATION FORM MODAL - FIXED HEIGHT
+   APPLICATION FORM MODAL
    ======================================== */
 .modal-application {
   max-width: 750px;

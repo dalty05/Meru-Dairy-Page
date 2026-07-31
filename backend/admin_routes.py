@@ -25,10 +25,8 @@ from datetime import datetime, timedelta
 
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/api/admin')
-
-# ============================================================
-# HELPER FUNCTIONS
-# ============================================================
+ 
+# HELPER FUNCTIONS 
 
 def user_has_component(component_key):
     """Check if current user has access to a component"""
@@ -38,12 +36,8 @@ def is_valid_email(email):
     """Validate email format"""
     pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
     return re.match(pattern, email) is not None
-
-# ============================================================
-# DASHBOARD CONFIG
-# ============================================================
-
-# backend/admin_routes.py - Alternative without visibility column
+ 
+# DASHBOARD CONFIG 
 
 @admin_bp.route('/dashboard/config', methods=['GET'])
 @login_required
@@ -53,7 +47,7 @@ def get_dashboard_config():
         # Get all active components
         all_components = DashboardComponent.query.filter_by(is_active=True).order_by(DashboardComponent.order).all()
         
-        # ✅ Define role-based component visibility
+        #   Define role-based component visibility
         role_component_map = {
             'super_admin': {
                 'exclude': ['partner-links', 'partner-analytics', 'partner-dashboard'],
@@ -96,8 +90,6 @@ def get_dashboard_config():
                 # Include all except excluded
                 filtered_components.append(comp.to_dict())
         
-        print(f"👤 User: {current_user.email} (Role: {current_user.role})")
-        print(f"📦 Components: {[c['key'] for c in filtered_components]}")
         
         return jsonify({
             'user': {
@@ -110,7 +102,7 @@ def get_dashboard_config():
             'permissions': get_user_permissions(current_user)
         }), 200
     except Exception as e:
-        print(f"❌ Error: {e}")
+        print(f"  Error: {e}")
         return jsonify({
             'user': {},
             'components': [],
@@ -122,10 +114,8 @@ def get_dashboard_config():
 
 
 
-
-# ============================================================
-# DEBUG PERMISSIONS
-# ============================================================
+ 
+# DEBUG PERMISSIONS 
 
 @admin_bp.route('/debug/permissions', methods=['GET'])
 @login_required
@@ -184,11 +174,11 @@ def get_dashboard_overview():
         commitment_pending = TourBooking.query.filter_by(status='commitment_pending').count()
         cleared_bookings = TourBooking.query.filter_by(status='cleared').count()
         
-        # ✅ Calculate revenue the same way as tour reports
+        #   Calculate revenue the same way as tour reports
         completed_tours = TourBooking.query.filter_by(status='completed').all()
         total_revenue = sum(tour.total_amount for tour in completed_tours) if completed_tours else 0
         
-        # ✅ Also calculate revenue from cleared bookings (if you want to include them)
+        #   Also calculate revenue from cleared bookings (if you want to include them)
         cleared_tours = TourBooking.query.filter_by(status='cleared').all()
         cleared_revenue = sum(tour.total_amount for tour in cleared_tours) if cleared_tours else 0
         
@@ -227,8 +217,8 @@ def get_dashboard_overview():
             'completed_bookings': completed_bookings,
             'commitment_pending': commitment_pending,
             'cleared_bookings': cleared_bookings,
-            'total_revenue': total_revenue,  # ✅ Revenue from completed bookings
-            'cleared_revenue': cleared_revenue,  # ✅ Revenue from cleared bookings
+            'total_revenue': total_revenue,  #   Revenue from completed bookings
+            'cleared_revenue': cleared_revenue,  #   Revenue from cleared bookings
             'upcoming_tours': upcoming_tours,
             'recent_activities': [{
                 'id': a.id,
@@ -281,7 +271,7 @@ def get_dashboard_overview():
         }), 200
         
     except Exception as e:
-        print(f"❌ Error in get_dashboard_overview: {e}")
+        print(f"  Error in get_dashboard_overview: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({'error': str(e)}), 500
@@ -398,10 +388,8 @@ def regenerate_product_qr(id):
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
-
-# ============================================================
-# BLOG
-# ============================================================
+ 
+# BLOG 
 
 @admin_bp.route('/blog', methods=['GET'])
 @login_required
@@ -525,10 +513,8 @@ def update_blog_status(id):
         return jsonify({'error': str(e)}), 500
 
 
-
-# ============================================================
-# JOBS MANAGEMENT
-# ============================================================
+ 
+# JOBS MANAGEMENT 
 
 @admin_bp.route('/jobs', methods=['GET'])
 @login_required
@@ -685,10 +671,8 @@ def delete_job(id):
 
 
 
-
-# ============================================================
-# JOB CATEGORIES
-# ============================================================
+ 
+# JOB CATEGORIES 
 
 @admin_bp.route('/job-categories', methods=['GET'])
 @login_required
@@ -829,10 +813,8 @@ def delete_job_category(category_id):
         return jsonify({'error': str(e)}), 500
 
 
-
-# ============================================================
-# JOB APPLICATIONS
-# ============================================================
+ 
+# JOB APPLICATIONS 
 
 @admin_bp.route('/applications', methods=['GET'])
 @login_required
@@ -960,10 +942,8 @@ def reply_to_job_application(application_id):
 
 
 
-
-# ============================================================
-# OUTLETS
-# ============================================================
+ 
+# OUTLETS 
 
 @admin_bp.route('/outlets', methods=['GET'])
 @login_required
@@ -1084,10 +1064,8 @@ def delete_outlet(id):
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
-
-# ============================================================
-# CONTACT MESSAGES
-# ============================================================
+ 
+# CONTACT MESSAGES 
 
 @admin_bp.route('/contacts', methods=['GET'])
 @login_required
@@ -1178,7 +1156,7 @@ def reply_to_contact(contact_id):
                 reply_message=reply_message
             )
         except Exception as e:
-            print(f"❌ Failed to send reply email: {e}")
+            print(f"  Failed to send reply email: {e}")
             # Still save the reply even if email fails
         
         db.session.commit()
@@ -1205,7 +1183,7 @@ def reply_to_contact(contact_id):
         
     except Exception as e:
         db.session.rollback()
-        print(f"❌ Error in reply_to_contact: {e}")
+        print(f"  Error in reply_to_contact: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({'error': str(e)}), 500
@@ -1251,10 +1229,8 @@ def delete_contact(id):
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
-
-# ============================================================
-# NEWSLETTER
-# ============================================================
+ 
+# NEWSLETTER 
 
 
 
@@ -1557,26 +1533,70 @@ def export_subscribers():
         }), 200
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+ 
+# TOUR MANAGEMENT 
 
-# ============================================================
-# TOUR MANAGEMENT
-# ============================================================
+
 
 @admin_bp.route('/tour/bookings', methods=['GET'])
 @login_required
-def get_tour_bookings():
-    """Get all tour bookings"""
+def get_all_bookings():
+    """Get all bookings with filters including approver info"""
     try:
-        if not user_has_component('tours'):
-            return jsonify({'error': 'Access denied'}), 403
+        status = request.args.get('status')
+        package_id = request.args.get('package_id', type=int)
+        date_from = request.args.get('date_from')
+        date_to = request.args.get('date_to')
+        per_page = request.args.get('per_page', type=int, default=20)
+        page = request.args.get('page', type=int, default=1)
         
-        bookings = TourBooking.query.order_by(TourBooking.created_at.desc()).all()
-        return jsonify({'bookings': [b.to_dict(include_package=True) for b in bookings]}), 200
+        query = TourBooking.query
+        
+        if status:
+            query = query.filter_by(status=status)
+        if package_id:
+            query = query.filter_by(package_id=package_id)
+        if date_from:
+            query = query.filter(TourBooking.tour_date >= datetime.strptime(date_from, '%Y-%m-%d'))
+        if date_to:
+            query = query.filter(TourBooking.tour_date <= datetime.strptime(date_to, '%Y-%m-%d'))
+        
+        query = query.order_by(TourBooking.created_at.desc())
+        
+        total = query.count()
+        bookings = query.offset((page - 1) * per_page).limit(per_page).all()
+        
+        #   Include approver info in response
+        booking_data = []
+        for b in bookings:
+            booking_dict = b.to_dict(include_package=True)
+            #   Add approved_by fields - check both the relationship and the notes
+            booking_dict['approved_by'] = b.approved_by
+            booking_dict['approved_by_name'] = b.approved_by_user.full_name if b.approved_by_user else None
+            booking_dict['approved_at'] = b.approved_at.isoformat() if b.approved_at else None
+            
+            #   If approved_by_name is None but notes contain approval info, extract it
+            if not booking_dict['approved_by_name'] and b.notes and 'Approved by' in b.notes:
+                import re
+                match = re.search(r'Approved by (.*?) on', b.notes)
+                if match:
+                    booking_dict['approved_by_name'] = match.group(1)
+            
+            booking_data.append(booking_dict)
+        
+        return jsonify({
+            'bookings': booking_data,
+            'count': len(booking_data),
+            'total': total,
+            'page': page,
+            'per_page': per_page,
+            'total_pages': (total + per_page - 1) // per_page
+        }), 200
     except Exception as e:
+        print(f"  Error in get_all_bookings: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({'error': str(e)}), 500
-
 
 
 @admin_bp.route('/tour/bookings/<int:id>', methods=['GET'])
@@ -1590,6 +1610,45 @@ def get_tour_booking(id):
         booking = TourBooking.query.get_or_404(id)
         return jsonify(booking.to_dict(include_package=True)), 200
     except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/tour/bookings/<int:booking_id>', methods=['GET'])
+@login_required
+def get_booking(booking_id):
+    """Get a single booking by ID with approver info"""
+    try:
+        booking = TourBooking.query.get_or_404(booking_id)
+        booking_dict = booking.to_dict(include_package=True)
+        
+        #   Get approver info from the relationship
+        if booking.approved_by:
+            approver = User.query.get(booking.approved_by)
+            booking_dict['approved_by'] = booking.approved_by
+            booking_dict['approved_by_name'] = approver.full_name if approver else None
+            booking_dict['approved_at'] = booking.approved_at.isoformat() if booking.approved_at else None
+        else:
+            #   If approved_by is not set but notes contain approval info, extract it
+            if booking.notes and 'Approved by' in booking.notes:
+                import re
+                match = re.search(r'Approved by ([^\n]+)', booking.notes)
+                if match:
+                    approver_name = match.group(1).strip()
+                    booking_dict['approved_by_name'] = approver_name
+                    # Also try to find the user by name
+                    user = User.query.filter_by(full_name=approver_name).first()
+                    if user:
+                        booking_dict['approved_by'] = user.id
+        
+        # Include payments
+        if hasattr(booking, 'payments'):
+            booking_dict['payments'] = [p.to_dict() for p in booking.payments]
+        
+        return jsonify(booking_dict), 200
+    except Exception as e:
+        print(f"Error getting booking: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
 
@@ -1703,28 +1762,28 @@ def process_booking_payment(booking_id):
         booking.updated_at = datetime.utcnow()
         db.session.commit()
         
-        # ✅ Send email notification based on payment type
+        #   Send email notification based on payment type
         try:
             from services.tour_email_service import TourEmailService
             email_service = TourEmailService()
             
             if payment_type == 'commitment':
                 email_service.send_payment_received(booking, amount, 'commitment')
-                print(f"✅ Commitment payment email sent for booking {booking.reference}")
+                print(f"  Commitment payment email sent for booking {booking.reference}")
             elif payment_type == 'balance':
                 email_service.send_payment_received(booking, amount, 'balance')
-                print(f"✅ Balance payment email sent for booking {booking.reference}")
+                print(f"  Balance payment email sent for booking {booking.reference}")
             elif payment_type == 'full':
                 email_service.send_payment_received(booking, amount, 'full')
-                print(f"✅ Full payment email sent for booking {booking.reference}")
+                print(f"  Full payment email sent for booking {booking.reference}")
                 
             # If booking status changed to 'cleared', send confirmation
             if booking.status == 'cleared' and old_status != 'cleared':
                 email_service.send_booking_cleared(booking)
-                print(f"✅ Clearance confirmation email sent for booking {booking.reference}")
+                print(f"  Clearance confirmation email sent for booking {booking.reference}")
                 
         except Exception as e:
-            print(f"❌ Failed to send payment email: {e}")
+            print(f"  Failed to send payment email: {e}")
         
         # Log activity
         log_activity(
@@ -1744,26 +1803,24 @@ def process_booking_payment(booking_id):
         
     except Exception as e:
         db.session.rollback()
-        print(f"❌ Error processing payment: {e}")
+        print(f"  Error processing payment: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
 
 
-@admin_bp.route('/tour/bookings/<int:id>/status', methods=['PUT'])
+
+
+@admin_bp.route('/tour/bookings/<int:booking_id>/status', methods=['PUT'])
 @login_required
-@require_permission('bookings', 'update')
-def update_booking_status(id):
-    """Update booking status and send email notification"""
+def update_booking_status(booking_id):
+    """Update booking status with approval tracking"""
     try:
-        if not user_has_component('tours'):
-            return jsonify({'error': 'Access denied'}), 403
-        
-        booking = TourBooking.query.get_or_404(id)
-        data = request.json
+        booking = TourBooking.query.get_or_404(booking_id)
+        data = request.get_json()
         new_status = data.get('status')
-        notes = data.get('notes', '')
+        notes = data.get('notes')
         
         valid_statuses = ['pending', 'confirmed', 'rejected', 'completed', 'cancelled', 'commitment_pending', 'cleared']
         if new_status not in valid_statuses:
@@ -1771,50 +1828,44 @@ def update_booking_status(id):
         
         old_status = booking.status
         booking.status = new_status
-        booking.updated_at = datetime.utcnow()
         
-        # Add notes if provided
-        if notes:
+        #   Track approval - ALWAYS set approved_by when status changes to confirmed or rejected
+        if new_status in ['confirmed', 'rejected']:
+            booking.approved_by = current_user.id
+            booking.approved_at = datetime.utcnow()
+            
+            # Only set the note if it's a new approval
+            if new_status == 'confirmed' and old_status != 'confirmed':
+                booking.notes = f"Approved by {current_user.full_name} on {datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')}\n{notes or ''}"
+            elif new_status == 'rejected':
+                booking.notes = f"Rejected by {current_user.full_name} on {datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')}\n{notes or ''}"
+        
+        # If notes are provided, append or replace
+        if notes and new_status not in ['confirmed', 'rejected']:
             booking.notes = notes
         
+        booking.updated_at = datetime.utcnow()
         db.session.commit()
         
-        # ✅ Send email notification based on status change
-        try:
-            from services.tour_email_service import TourEmailService
-            email_service = TourEmailService()
-            
-            if new_status == 'confirmed' and old_status != 'confirmed':
-                email_service.send_booking_confirmed(booking)
-                print(f"✅ Confirmation email sent for booking {booking.reference}")
-            elif new_status == 'rejected' and old_status != 'rejected':
-                email_service.send_booking_rejected(booking, notes or 'No reason provided')
-                print(f"✅ Rejection email sent for booking {booking.reference}")
-            elif new_status == 'cancelled' and old_status != 'cancelled':
-                email_service.send_booking_cancelled(booking, notes or 'Cancelled by admin')
-                print(f"✅ Cancellation email sent for booking {booking.reference}")
-            elif new_status == 'cleared' and old_status != 'cleared':
-                # Booking fully paid - send clearance notification
-                email_service.send_booking_cleared(booking)
-                print(f"✅ Clearance email sent for booking {booking.reference}")
-        except Exception as e:
-            print(f"❌ Failed to send status update email: {e}")
+        #   Get the updated booking with approver info
+        booking_dict = booking.to_dict(include_package=True)
         
-        # Log activity
-        log_activity(
-            user=current_user,
-            action='status_update',
-            resource_type='booking',
-            resource_id=booking.id,
-            description=f'Updated booking {booking.reference} status from {old_status} to {new_status}'
-        )
+        #   Ensure approved_by fields are properly set
+        booking_dict['approved_by'] = booking.approved_by
+        booking_dict['approved_by_name'] = booking.approved_by_user.full_name if booking.approved_by_user else None
+        booking_dict['approved_at'] = booking.approved_at.isoformat() if booking.approved_at else None
         
         return jsonify({
-            'message': f'Booking {new_status}',
-            'booking': booking.to_dict()
+            'success': True,
+            'message': f'Booking {new_status} successfully',
+            'booking': booking_dict
         }), 200
+        
     except Exception as e:
         db.session.rollback()
+        print(f"Error updating booking status: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
 
@@ -2071,7 +2122,6 @@ def get_tour_reports_summary():
         return jsonify({'error': str(e)}), 500
 
 
-
 @admin_bp.route('/tour/reports/export', methods=['GET'])
 @login_required
 def export_tour_report():
@@ -2105,11 +2155,19 @@ def export_tour_report():
             writer.writerow([
                 'Reference', 'Customer Name', 'Customer Email', 'Customer Phone',
                 'Package', 'Tour Date', 'People Count', 'Total Amount',
-                'Status', 'Payment Status', 'Created At'
+                'Status', 'Payment Status', 'Created At', 'Approved By'
             ])
             
             # Data
             for b in bookings:
+                # Get approver name
+                approver_name = b.approved_by_user.full_name if b.approved_by_user else None
+                if not approver_name and b.notes:
+                    import re
+                    match = re.search(r'Approved by ([^\n]+)', b.notes)
+                    if match:
+                        approver_name = match.group(1).strip()
+                
                 writer.writerow([
                     b.reference,
                     b.customer_name,
@@ -2118,10 +2176,11 @@ def export_tour_report():
                     b.package.name if b.package else 'N/A',
                     b.tour_date.strftime('%Y-%m-%d %H:%M') if b.tour_date else 'N/A',
                     b.people_count,
-                    b.total_amount,
+                    f"{b.total_amount:.2f}",
                     b.status,
                     b.payment_status,
-                    b.created_at.strftime('%Y-%m-%d %H:%M') if b.created_at else 'N/A'
+                    b.created_at.strftime('%Y-%m-%d %H:%M') if b.created_at else 'N/A',
+                    approver_name or 'N/A'
                 ])
             
             csv_content = output.getvalue()
@@ -2137,10 +2196,13 @@ def export_tour_report():
             try:
                 from reportlab.lib import colors
                 from reportlab.lib.pagesizes import landscape, A4
-                from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+                from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image, PageBreak
                 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-                from reportlab.lib.enums import TA_CENTER
-                from reportlab.lib.units import inch
+                from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+                from reportlab.lib.units import inch, cm
+                from reportlab.pdfbase import pdfmetrics
+                from reportlab.pdfbase.ttfonts import TTFont
+                import os
             except ImportError:
                 return jsonify({'error': 'PDF generation not available. Please install reportlab.'}), 500
             
@@ -2163,34 +2225,145 @@ def export_tour_report():
                 )
                 story = []
                 
-                # Title
-                title_style = ParagraphStyle(
-                    'Title',
-                    parent=getSampleStyleSheet()['Heading1'],
-                    fontSize=20,
-                    textColor=colors.HexColor('#1e3a8a'),
+                # ============================================================
+                # PAGE 1: HEADER + SUMMARY STATISTICS
+                # ============================================================
+                
+                # Try to add logo if it exists
+                logo_path = os.path.join('static', 'images', 'logo.png')
+                logo_path_alt = os.path.join('static', 'logo.png')
+                
+                logo_exists = os.path.exists(logo_path) or os.path.exists(logo_path_alt)
+                logo_file = logo_path if os.path.exists(logo_path) else logo_path_alt if os.path.exists(logo_path_alt) else None
+                
+                if logo_exists and logo_file:
+                    try:
+                        logo = Image(logo_file, width=1.5*inch, height=1.0*inch)
+                        logo.hAlign = 'CENTER'
+                        
+                        title_style = ParagraphStyle(
+                            'Title',
+                            parent=getSampleStyleSheet()['Heading1'],
+                            fontSize=24,
+                            textColor=colors.HexColor('#1e3a8a'),
+                            alignment=TA_CENTER,
+                            spaceAfter=5,
+                            fontName='Helvetica-Bold'
+                        )
+                        
+                        header_table_data = [
+                            
+                            [ Paragraph("MERU DAIRY TOURS", title_style)]
+                        ]
+                        
+                        header_table = Table(header_table_data, colWidths=[2*inch, 5*inch])
+                        header_table.setStyle(TableStyle([
+                            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                            ('ALIGN', (0, 0), (0, 0), 'LEFT'),
+                            ('ALIGN', (1, 0), (1, 0), 'CENTER'),
+                        ]))
+                        story.append(header_table)
+                    except:
+                        title_style = ParagraphStyle(
+                            'Title',
+                            parent=getSampleStyleSheet()['Heading1'],
+                            fontSize=24,
+                            textColor=colors.HexColor('#1e3a8a'),
+                            alignment=TA_CENTER,
+                            spaceAfter=5,
+                            fontName='Helvetica-Bold'
+                        )
+                        story.append(Paragraph("MERU DAIRY TOURS", title_style))
+                else:
+                    title_style = ParagraphStyle(
+                        'Title',
+                        parent=getSampleStyleSheet()['Heading1'],
+                        fontSize=24,
+                        textColor=colors.HexColor('#1e3a8a'),
+                        alignment=TA_CENTER,
+                        spaceAfter=5,
+                        fontName='Helvetica-Bold'
+                    )
+                    story.append(Paragraph("MERU DAIRY TOURS", title_style))
+                
+                # Subtitle - Revenue Report
+                subtitle_style = ParagraphStyle(
+                    'Subtitle',
+                    parent=getSampleStyleSheet()['Normal'],
+                    fontSize=14,
+                    textColor=colors.HexColor('#475569'),
+                    alignment=TA_CENTER,
+                    spaceAfter=5
+                )
+                story.append(Paragraph("Revenue Report", subtitle_style))
+                
+                # Date range - centered
+                date_style = ParagraphStyle(
+                    'DateRange',
+                    parent=getSampleStyleSheet()['Normal'],
+                    fontSize=12,
+                    textColor=colors.HexColor('#64748b'),
                     alignment=TA_CENTER,
                     spaceAfter=20
                 )
-                story.append(Paragraph("Revenue Report", title_style))
-                story.append(Paragraph(
-                    f"{start_date.strftime('%B %d, %Y')} - {end_date.strftime('%B %d, %Y')}",
-                    getSampleStyleSheet()['Normal']
-                ))
-                story.append(Spacer(1, 20))
+                date_range = f"{start_date.strftime('%B %d, %Y')} - {(end_date - timedelta(days=1)).strftime('%B %d, %Y')}"
+                story.append(Paragraph(date_range, date_style))
                 
-                # Summary stats
-                total_revenue = sum(b.total_amount for b in bookings if b.status == 'completed')
+                # Line separator
+                story.append(Spacer(1, 10))
+                
+                # ============================================================
+                # SUMMARY STATISTICS
+                # ============================================================
+                
                 total_bookings = len(bookings)
-                confirmed = len([b for b in bookings if b.status == 'confirmed'])
-                pending = len([b for b in bookings if b.status == 'pending'])
                 
+                # REVENUE: Use CLEARED bookings
+                cleared_bookings = [b for b in bookings if b.status == 'cleared']
+                total_revenue = sum(b.total_amount for b in cleared_bookings) if cleared_bookings else 0
+                
+                confirmed_bookings = [b for b in bookings if b.status == 'confirmed']
+                confirmed_revenue = sum(b.total_amount for b in confirmed_bookings) if confirmed_bookings else 0
+                
+                commitment_pending_bookings = [b for b in bookings if b.status == 'commitment_pending']
+                commitment_pending_revenue = sum(b.total_amount for b in commitment_pending_bookings) if commitment_pending_bookings else 0
+                
+                # Counts by status
+                pending_count = len([b for b in bookings if b.status == 'pending'])
+                confirmed_count = len(confirmed_bookings)
+                commitment_pending_count = len(commitment_pending_bookings)
+                cleared_count = len(cleared_bookings)
+                cancelled_count = len([b for b in bookings if b.status == 'cancelled'])
+                rejected_count = len([b for b in bookings if b.status == 'rejected'])
+                completed_count = len([b for b in bookings if b.status == 'completed'])
+                
+                # Summary title - centered
+                summary_title_style = ParagraphStyle(
+                    'SummaryTitle',
+                    parent=getSampleStyleSheet()['Heading2'],
+                    fontSize=14,
+                    textColor=colors.HexColor('#1e3a8a'),
+                    alignment=TA_CENTER,
+                    spaceAfter=10,
+                    fontName='Helvetica-Bold'
+                )
+                story.append(Paragraph("SUMMARY STATISTICS", summary_title_style))
+                
+                # Summary data
                 summary_data = [
-                    ['Total Revenue', 'Total Bookings', 'Confirmed', 'Pending'],
-                    [f"KES {total_revenue:,.0f}", str(total_bookings), str(confirmed), str(pending)]
+                    ['Metric', 'Value'],
+                    ['Total Bookings', str(total_bookings)],
+                    ['Total Revenue (Cleared)', f"KES {total_revenue:,.2f}"],
+                    ['Confirmed Bookings', str(confirmed_count)],
+                    ['Commitment Pending', str(commitment_pending_count)],
+                    ['Pending Bookings', str(pending_count)],
+                    ['Cleared Bookings', str(cleared_count)],
+                    ['Completed Bookings', str(completed_count)],
+                    ['Cancelled Bookings', str(cancelled_count)],
+                    ['Rejected Bookings', str(rejected_count)],
                 ]
                 
-                summary_table = Table(summary_data, colWidths=[2*inch, 2*inch, 1.5*inch, 1.5*inch])
+                summary_table = Table(summary_data, colWidths=[3*inch, 3*inch])
                 summary_table.setStyle(TableStyle([
                     ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1e3a8a')),
                     ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
@@ -2198,40 +2371,124 @@ def export_tour_report():
                     ('FONTSIZE', (0, 0), (-1, 0), 12),
                     ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
                     ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-                    ('ROWBACKGROUNDS', (0, 1), (-1, 1), [colors.HexColor('#f8fafc')]),
+                    ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.whitesmoke, colors.white]),
                     ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#d1d5db')),
+                    ('FONTSIZE', (0, 1), (-1, -1), 10),
                 ]))
-                story.append(summary_table)
-                story.append(Spacer(1, 30))
                 
-                # Booking details table
-                table_data = [['Ref', 'Customer', 'Package', 'Date', 'People', 'Amount', 'Status']]
-                for b in bookings[:20]:  # Limit to 20 for PDF
+                # Center the summary table
+                summary_table.hAlign = 'CENTER'
+                story.append(summary_table)
+                story.append(Spacer(1, 20))
+                
+                # ============================================================
+                # PAGE BREAK - Booking Details start on new page
+                # ============================================================
+                
+                story.append(PageBreak())
+                
+                # ============================================================
+                # PAGE 2: BOOKING DETAILS TABLE
+                # ============================================================
+                
+                table_title_style = ParagraphStyle(
+                    'TableTitle',
+                    parent=getSampleStyleSheet()['Heading2'],
+                    fontSize=14,
+                    textColor=colors.HexColor('#1e3a8a'),
+                    alignment=TA_CENTER,
+                    spaceAfter=10,
+                    fontName='Helvetica-Bold'
+                )
+                story.append(Paragraph("BOOKING DETAILS", table_title_style))
+                
+                # Headers
+                table_data = [
+                    ['Ref', 'Customer', 'Package', 'Date', 'People', 'Amount (KES)', 'Status', 'Payment']
+                ]
+                
+                # Add booking data (limit to 20 for PDF readability)
+                for b in bookings[:20]:
+                    # Get status display
+                    status_display = b.status.replace('_', ' ').title()
+                    
+                    # Get payment status display
+                    payment_display = b.payment_status.replace('_', ' ').title() if b.payment_status else 'N/A'
+                    
                     table_data.append([
                         b.reference,
-                        b.customer_name[:20] + '...' if len(b.customer_name) > 20 else b.customer_name,
-                        b.package.name[:15] + '...' if b.package and len(b.package.name) > 15 else (b.package.name if b.package else 'N/A'),
-                        b.tour_date.strftime('%Y-%m-%d') if b.tour_date else 'N/A',
+                        b.customer_name[:25] + '...' if len(b.customer_name) > 25 else b.customer_name,
+                        b.package.name[:20] + '...' if b.package and len(b.package.name) > 20 else (b.package.name if b.package else 'N/A'),
+                        b.tour_date.strftime('%d %b %Y') if b.tour_date else 'N/A',
                         str(b.people_count),
-                        f"KES {b.total_amount:,.0f}",
-                        b.status
+                        f"{b.total_amount:,.2f}",
+                        status_display,
+                        payment_display
                     ])
                 
-                if len(table_data) > 1:
-                    table = Table(table_data, colWidths=[1*inch, 1.2*inch, 1.2*inch, 1*inch, 0.6*inch, 1*inch, 1*inch])
-                    table.setStyle(TableStyle([
-                        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f59e0b')),
-                        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-                        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-                        ('FONTSIZE', (0, 0), (-1, 0), 10),
-                        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
-                        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-                        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#f8fafc')]),
-                        ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#d1d5db')),
-                        ('FONTSIZE', (0, 1), (-1, -1), 9),
-                    ]))
-                    story.append(table)
+                # Add note if there are more bookings
+                if len(bookings) > 20:
+                    table_data.append([
+                        '...', f'And {len(bookings) - 20} more bookings', '', '', '', '', '', ''
+                    ])
                 
+                # Create table with proper column widths
+                col_widths = [1*inch, 1.5*inch, 1.3*inch, 1*inch, 0.6*inch, 1.2*inch, 1*inch, 1*inch]
+                table = Table(table_data, colWidths=col_widths, repeatRows=1)
+                table.setStyle(TableStyle([
+                    ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f59e0b')),
+                    ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+                    ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                    ('FONTSIZE', (0, 0), (-1, 0), 10),
+                    ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+                    ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                    ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#f8fafc')]),
+                    ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#d1d5db')),
+                    ('FONTSIZE', (0, 1), (-1, -1), 9),
+                ]))
+                
+                # Center the table
+                table.hAlign = 'CENTER'
+                story.append(table)
+                
+                # ============================================================
+                # TOTAL REVENUE FOOTER
+                # ============================================================
+                
+                story.append(Spacer(1, 10))
+                
+                total_row_style = ParagraphStyle(
+                    'TotalRow',
+                    parent=getSampleStyleSheet()['Normal'],
+                    fontSize=12,
+                    textColor=colors.HexColor('#1e3a8a'),
+                    alignment=TA_RIGHT,
+                    fontName='Helvetica-Bold'
+                )
+                
+                total_text = f"<b>Total Revenue (All Bookings): KES {sum(b.total_amount for b in bookings):,.2f}</b>"
+                story.append(Paragraph(total_text, total_row_style))
+                
+                # ============================================================
+                # FOOTER
+                # ============================================================
+                
+                story.append(Spacer(1, 20))
+                
+                footer_style = ParagraphStyle(
+                    'Footer',
+                    parent=getSampleStyleSheet()['Normal'],
+                    fontSize=10,
+                    textColor=colors.HexColor('#94a3b8'),
+                    alignment=TA_CENTER,
+                    spaceAfter=5
+                )
+                
+                story.append(Paragraph(f"Report Generated: {datetime.utcnow().strftime('%B %d, %Y at %H:%M')}", footer_style))
+                story.append(Paragraph("Meru Central Dairy Co-operative Union Ltd", footer_style))
+                story.append(Paragraph("P.O. Box 2919, Meru-Kenya | Tel: 0710 901376", footer_style))
+                
+                # Build the PDF
                 doc.build(story)
                 
                 return send_file(
@@ -2242,7 +2499,7 @@ def export_tour_report():
                 )
                 
             except Exception as e:
-                print(f"❌ PDF generation error: {e}")
+                print(f"  PDF generation error: {e}")
                 import traceback
                 traceback.print_exc()
                 # Fallback to CSV
@@ -2263,7 +2520,7 @@ def export_tour_report():
                         b.package.name if b.package else 'N/A',
                         b.tour_date.strftime('%Y-%m-%d') if b.tour_date else 'N/A',
                         b.people_count,
-                        b.total_amount,
+                        f"{b.total_amount:.2f}",
                         b.status,
                         b.payment_status
                     ])
@@ -2277,10 +2534,16 @@ def export_tour_report():
         return jsonify({'error': 'Invalid format'}), 400
         
     except Exception as e:
-        print(f"❌ Report export error: {e}")
+        print(f"  Report export error: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({'error': str(e)}), 500
+
+
+
+
+
+
 
 
 
@@ -2332,14 +2595,14 @@ def get_revenue_trend():
             date_start = date.replace(hour=0, minute=0, second=0, microsecond=0)
             date_end = date.replace(hour=23, minute=59, second=59, microsecond=999999)
             
-            # ✅ Get completed bookings for revenue (same as tour reports)
+            #   Get completed bookings for revenue (same as tour reports)
             bookings = TourBooking.query.filter(
                 TourBooking.status == 'completed',
                 TourBooking.created_at >= date_start,
                 TourBooking.created_at <= date_end
             ).all()
             
-            # ✅ Calculate revenue the same way
+            #   Calculate revenue the same way
             total = sum(b.total_amount for b in bookings) if bookings else 0
             
             labels.append(date.strftime('%a'))
@@ -2350,14 +2613,12 @@ def get_revenue_trend():
             'data': data
         }), 200
     except Exception as e:
-        print(f"❌ Error in get_revenue_trend: {e}")
+        print(f"  Error in get_revenue_trend: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({'error': str(e)}), 500
-
-# ============================================================
-# PARTNERS & REFERRALS
-# ============================================================
+ 
+# PARTNERS & REFERRALS 
 
 @admin_bp.route('/partners', methods=['GET'])
 @login_required
@@ -2412,11 +2673,11 @@ def update_partner(id):
 def get_partner_links():
     """Get all referral links"""
     try:
-        # ✅ Check component permission
-        if not user_has_component('partner-links'):
-            return jsonify({'error': 'Access denied'}), 403
+        #  Check component permission
+        # if not user_has_component('partner-links'):
+        #     return jsonify({'error': 'Access denied'}), 403
         
-        # ✅ For partners, only show their own links
+        #  For partners, only show their own links
         if current_user.role == 'partner':
             links = ReferralLink.query.filter_by(user_id=current_user.id).order_by(ReferralLink.created_at.desc()).all()
         else:
@@ -2482,7 +2743,7 @@ def update_partner_link(link_id):
         
         link = ReferralLink.query.get_or_404(link_id)
         
-        # ✅ Check ownership - users can only edit their own links
+        #   Check ownership - users can only edit their own links
         if link.user_id != current_user.id and current_user.role not in ['admin', 'super_admin']:
             return jsonify({'error': 'You can only edit your own links'}), 403
         
@@ -2516,7 +2777,7 @@ def toggle_partner_link(link_id):
         
         link = ReferralLink.query.get_or_404(link_id)
         
-        # ✅ Check ownership
+        #   Check ownership
         if link.user_id != current_user.id and current_user.role not in ['admin', 'super_admin']:
             return jsonify({'error': 'You can only modify your own links'}), 403
         
@@ -2542,7 +2803,7 @@ def delete_partner_link(link_id):
         
         link = ReferralLink.query.get_or_404(link_id)
         
-        # ✅ Check ownership
+        #   Check ownership
         if link.user_id != current_user.id and current_user.role not in ['admin', 'super_admin']:
             return jsonify({'error': 'You can only delete your own links'}), 403
         
@@ -2578,10 +2839,8 @@ def get_partner_analytics():
         }), 200
     except Exception as e:
         return jsonify({'error': str(e)}), 500
-
-# ============================================================
-# PROFILE
-# ============================================================
+ 
+# PROFILE 
 
 @admin_bp.route('/profile', methods=['GET'])
 @login_required
@@ -2641,10 +2900,8 @@ def change_password():
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
-
-# ============================================================
-# USERS
-# ============================================================
+ 
+# USERS 
 
 @admin_bp.route('/users', methods=['GET'])
 @login_required
@@ -2672,6 +2929,7 @@ def get_users():
         } for u in users]), 200
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
 
 
 @admin_bp.route('/users', methods=['POST'])
@@ -2713,14 +2971,17 @@ def create_user():
         db.session.add(user)
         db.session.commit()
         
-        log_activity(
-            user_id=current_user.id,
-            user_name=current_user.full_name,
-            action='create',
-            resource_type='user',
-            resource_id=user.id,
-            description=f'Created user: {user.email}'
-        )
+        try:
+            log_activity(
+                user=current_user,  
+                action='create',
+                resource_type='user',
+                resource_id=user.id,
+                description=f'Created user: {user.email}'
+            )
+        except Exception as log_error:
+            print(f"  Failed to log activity: {log_error}")
+            
         
         return jsonify({
             'message': 'User created',
@@ -2729,6 +2990,9 @@ def create_user():
         }), 201
     except Exception as e:
         db.session.rollback()
+        print(f"  Error creating user: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
 @admin_bp.route('/users/<int:id>', methods=['PUT'])
@@ -2792,7 +3056,7 @@ def delete_user(id):
         user_name = user.full_name
         user_id = user.id
         
-        print(f"🗑️ Starting cascade delete for user: {user_email} (ID: {user_id})")
+        print(f" Starting cascade delete for user: {user_email} (ID: {user_id})")
         
         from models import (
             ReferralLink, ReferralClick, ReferralNavigation,
@@ -2810,7 +3074,7 @@ def delete_user(id):
             # ============================================================
             
             # 1. REFERRAL DATA 
-            print("  📌 Deleting referral data...")
+            print("    Deleting referral data...")
             referral_links = ReferralLink.query.filter_by(user_id=user_id).all()
             for link in referral_links:
                 # Delete referral clicks
@@ -2822,7 +3086,7 @@ def delete_user(id):
             print("       Deleted referral links and clicks")
             
             # 2. PERMISSIONS
-            print("  📌 Deleting permissions...")
+            print("    Deleting permissions...")
             # User permissions
             UserPermission.query.filter_by(user_id=user_id).delete()
             UserPermission.query.filter_by(created_by=user_id).delete()
@@ -2832,7 +3096,7 @@ def delete_user(id):
             print("       Deleted permissions")
             
             # 3. AUTH DATA
-            print("  📌 Deleting auth data...")
+            print("    Deleting auth data...")
             OTP.query.filter_by(user_id=user_id).delete()
             PasswordResetToken.query.filter_by(user_id=user_id).delete()
             EmailVerificationToken.query.filter_by(user_id=user_id).delete()
@@ -2840,12 +3104,12 @@ def delete_user(id):
             print("       Deleted auth data")
             
             # 4. ACTIVITY LOGS
-            print("  📌 Deleting activity logs...")
+            print("    Deleting activity logs...")
             ActivityLog.query.filter_by(user_id=user_id).delete()
             print("       Deleted activity logs")
             
             # 5. TOUR DATA
-            print("  📌 Deleting tour data...")
+            print("    Deleting tour data...")
             
             # Get all bookings where user is customer
             tour_bookings = TourBooking.query.filter_by(customer_user_id=user_id).all()
@@ -2874,32 +3138,32 @@ def delete_user(id):
             print("       Deleted/updated tour data")
             
             # 6. BLOG POSTS - Update author to NULL
-            print("  📌 Updating blog posts...")
+            print("    Updating blog posts...")
             BlogPost.query.filter_by(author_id=user_id).update({'author_id': None})
             print("       Updated blog posts")
             
             # 7. JOBS - Update created_by to NULL
-            print("  📌 Updating jobs...")
+            print("    Updating jobs...")
             Job.query.filter_by(created_by=user_id).update({'created_by': None})
             print("       Updated jobs")
             
             # 8. JOB APPLICATIONS - Update replied_by to NULL
-            print("  📌 Updating job applications...")
+            print("    Updating job applications...")
             JobApplication.query.filter_by(replied_by=user_id).update({'replied_by': None})
             print("       Updated job applications")
             
             # 9. ROLES - Update created_by_id to NULL
-            print("  📌 Updating roles...")
+            print("    Updating roles...")
             Role.query.filter_by(created_by_id=user_id).update({'created_by_id': None})
             print("       Updated roles")
             
             # 10. NEWSLETTER - Deactivate
-            print("  📌 Deactivating newsletter subscriptions...")
+            print("    Deactivating newsletter subscriptions...")
             NewsletterSubscriber.query.filter_by(email=user_email).update({'is_active': False})
             print("       Deactivated newsletter subscriptions")
             
             # 11. CONTACT MESSAGES
-            print("  📌 Updating contact messages...")
+            print("    Updating contact messages...")
             ContactMessage.query.filter_by(email=user_email).update({'status': 'archived'})
             print("       Updated contact messages")
             
@@ -2995,10 +3259,8 @@ def get_user_relations(id):
         return jsonify(relations), 200
     except Exception as e:
         return jsonify({'error': str(e)}), 500
-
-# ============================================================
-# tour staff
-# ============================================================
+ 
+# tour staff 
 
 @admin_bp.route('/tour/staff', methods=['GET'])
 @login_required
@@ -3072,7 +3334,7 @@ def get_tour_staff():
         }), 200
         
     except Exception as e:
-        print(f"❌ Error in get_tour_staff: {e}")
+        print(f"  Error in get_tour_staff: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({
@@ -3180,11 +3442,242 @@ def get_tour_staff_stats():
 
 
 
+# ============================================================
+# TOUR AVAILABILITY MANAGEMENT
+# ============================================================
 
 
-# ============================================================
-# ROLES
-# ============================================================
+
+@admin_bp.route('/tour/admin/availability', methods=['PUT'])
+@login_required
+@require_permission('tours', 'update')
+def update_availability():
+    """Update availability for a specific date (block/unblock)"""
+    try:
+        if not user_has_component('tours'):
+            return jsonify({'error': 'Access denied'}), 403
+        
+        data = request.get_json()
+        package_id = data.get('package_id')
+        date_str = data.get('date')
+        is_blocked = data.get('is_blocked', False)
+        block_reason = data.get('block_reason')
+        
+        if not package_id or not date_str:
+            return jsonify({'error': 'Package ID and date are required'}), 400
+        
+        target_date = datetime.strptime(date_str, '%Y-%m-%d').date()
+        
+        # Check if package exists
+        package = TourPackage.query.get(package_id)
+        if not package:
+            return jsonify({'error': 'Package not found'}), 404
+        
+        # Find or create availability record
+        availability = TourAvailability.query.filter_by(
+            package_id=package_id,
+            date=target_date
+        ).first()
+        
+        if not availability:
+            availability = TourAvailability(
+                package_id=package_id,
+                date=target_date,
+                is_blocked=is_blocked,
+                block_reason=block_reason
+            )
+            db.session.add(availability)
+        else:
+            availability.is_blocked = is_blocked
+            if block_reason is not None:
+                availability.block_reason = block_reason
+        
+        availability.updated_at = datetime.utcnow()
+        db.session.commit()
+        
+        # Log activity
+        from services.activity_logger import log_activity
+        log_activity(
+            user=current_user,
+            action='update',
+            resource_type='tour_availability',
+            resource_id=availability.id,
+            description=f'{"Blocked" if is_blocked else "Unblocked"} date {date_str} for package {package.name}'
+        )
+        
+        return jsonify({
+            'success': True,
+            'message': f'Date {"blocked" if is_blocked else "unblocked"} successfully',
+            'availability': availability.to_dict()
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"  Error updating availability: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e)}), 500
+
+
+
+
+@admin_bp.route('/tour/admin/availability/bulk', methods=['POST'])
+@login_required
+@require_permission('tours', 'update')
+def bulk_update_availability():
+    """Block/unblock multiple dates at once"""
+    try:
+        if not user_has_component('tours'):
+            return jsonify({'error': 'Access denied'}), 403
+        
+        data = request.get_json()
+        package_id = data.get('package_id')
+        dates = data.get('dates', [])  # List of date strings
+        is_blocked = data.get('is_blocked', True)
+        block_reason = data.get('block_reason', 'Bulk block')
+        
+        if not package_id or not dates:
+            return jsonify({'error': 'Package ID and dates are required'}), 400
+        
+        package = TourPackage.query.get(package_id)
+        if not package:
+            return jsonify({'error': 'Package not found'}), 404
+        
+        updated_count = 0
+        for date_str in dates:
+            target_date = datetime.strptime(date_str, '%Y-%m-%d').date()
+            
+            availability = TourAvailability.query.filter_by(
+                package_id=package_id,
+                date=target_date
+            ).first()
+            
+            if not availability:
+                availability = TourAvailability(
+                    package_id=package_id,
+                    date=target_date,
+                    is_blocked=is_blocked,
+                    block_reason=block_reason
+                )
+                db.session.add(availability)
+            else:
+                availability.is_blocked = is_blocked
+                if block_reason is not None:
+                    availability.block_reason = block_reason
+            
+            updated_count += 1
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'{updated_count} dates {"blocked" if is_blocked else "unblocked"}',
+            'updated_count': updated_count
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"  Error in bulk update availability: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/tour/admin/availability/<int:package_id>/month', methods=['GET'])
+@login_required
+@require_permission('tours', 'read')
+def get_month_availability(package_id):
+    """Get availability for a full month"""
+    try:
+        if not user_has_component('tours'):
+            return jsonify({'error': 'Access denied'}), 403
+        
+        year = request.args.get('year', type=int)
+        month = request.args.get('month', type=int)
+        
+        if not year or not month:
+            return jsonify({'error': 'Year and month are required'}), 400
+        
+        # Get first and last day of month
+        from calendar import monthrange
+        first_day = datetime(year, month, 1).date()
+        last_day = datetime(year, month, monthrange(year, month)[1]).date()
+        
+        # Get all availability for this month
+        availabilities = TourAvailability.query.filter(
+            TourAvailability.package_id == package_id,
+            TourAvailability.date >= first_day,
+            TourAvailability.date <= last_day
+        ).all()
+        
+        # Create a map for easy lookup
+        availability_map = {}
+        for av in availabilities:
+            key = av.date.isoformat()
+            availability_map[key] = av.to_dict()
+        
+        # Also get bookings for this month to show on calendar
+        from models import TourBooking
+        bookings = TourBooking.query.filter(
+            TourBooking.package_id == package_id,
+            TourBooking.tour_date >= first_day,
+            TourBooking.tour_date <= last_day,
+            TourBooking.status.in_(['confirmed', 'commitment_pending', 'cleared'])
+        ).all()
+        
+        bookings_map = {}
+        for booking in bookings:
+            key = booking.tour_date.date().isoformat()
+            if key not in bookings_map:
+                bookings_map[key] = []
+            bookings_map[key].append({
+                'id': booking.id,
+                'reference': booking.reference,
+                'people_count': booking.people_count,
+                'status': booking.status
+            })
+        
+        return jsonify({
+            'availability': availability_map,
+            'bookings': bookings_map
+        }), 200
+        
+    except Exception as e:
+        print(f"  Error getting month availability: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/tour/admin/availability/<int:availability_id>', methods=['DELETE'])
+@login_required
+@require_permission('tours', 'delete')
+def delete_availability_record(availability_id):
+    """Delete an availability record (reset to default - available)"""
+    try:
+        if not user_has_component('tours'):
+            return jsonify({'error': 'Access denied'}), 403
+        
+        availability = TourAvailability.query.get_or_404(availability_id)
+        
+        db.session.delete(availability)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Availability record deleted'
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+
+
+
+
+ 
+# ROLES 
 
 
 
@@ -3202,6 +3695,8 @@ def get_roles():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+
+
 @admin_bp.route('/roles', methods=['POST'])
 @login_required
 @require_permission('roles', 'create')
@@ -3213,15 +3708,14 @@ def create_role():
         
         data = request.json
         
-        if not data.get('name'):
-            return jsonify({'error': 'Name is required'}), 400
-        
-        if Role.query.filter_by(name=data['name']).first():
+        # Check if role already exists
+        existing = Role.query.filter_by(name=data['name']).first()
+        if existing:
             return jsonify({'error': 'Role already exists'}), 400
         
         role = Role(
             name=data['name'],
-            description=data.get('description'),
+            description=data.get('description', ''),
             is_system=False,
             is_active=True,
             created_by_id=current_user.id
@@ -3229,24 +3723,80 @@ def create_role():
         db.session.add(role)
         db.session.commit()
         
+        #   Save components if provided
         component_ids = data.get('component_ids', [])
+        print(f"  Creating role '{role.name}' with {len(component_ids)} components")
+        
         for comp_id in component_ids:
             component = DashboardComponent.query.get(comp_id)
             if component:
-                rc = RoleComponent(role_id=role.id, component_id=comp_id)
+                rc = RoleComponent(
+                    role_id=role.id,
+                    component_id=comp_id,
+                    action_overrides={}  # Default: no overrides, all actions allowed
+                )
                 db.session.add(rc)
+                print(f"    Added component: {component.key}")
         
         db.session.commit()
-        return jsonify({'message': 'Role created', 'role': role.to_dict()}), 201
+        print(f"  Role '{role.name}' created with {len(component_ids)} components")
+        
+        return jsonify({
+            'message': 'Role created',
+            'role': role.to_dict()
+        }), 201
+        
     except Exception as e:
         db.session.rollback()
+        print(f"  Error creating role: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
 
-# ============================================================
-# ROLES
-# ============================================================
+ 
+# ROLES 
 
+
+@admin_bp.route('/roles/<int:role_id>/components/<string:component_key>', methods=['PUT'])
+@login_required
+def update_role_component_actions_by_key(role_id, component_key):
+    """Update action overrides using component key instead of ID"""
+    try:
+        if not user_has_component('roles'):
+            return jsonify({'error': 'Access denied'}), 403
+        
+        # Find the component by key
+        component = DashboardComponent.query.filter_by(key=component_key).first()
+        if not component:
+            return jsonify({'error': f'Component with key "{component_key}" not found'}), 404
+        
+        # Get the role-component pair
+        role_component = RoleComponent.query.filter_by(
+            role_id=role_id,
+            component_id=component.id
+        ).first()
+        
+        if not role_component:
+            return jsonify({'error': 'Role-component pair not found'}), 404
+        
+        data = request.json
+        action_overrides = data.get('action_overrides', {})
+        
+        role_component.action_overrides = action_overrides
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Actions updated successfully',
+            'action_overrides': action_overrides
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"  Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e)}), 500
 
 
 
@@ -3272,19 +3822,43 @@ def update_role(id):
         if 'is_active' in data:
             role.is_active = data['is_active']
         
+        #   Update components if provided
         if 'component_ids' in data:
+            print(f"  Updating role '{role.name}' with {len(data['component_ids'])} components")
+            
+            # Clear existing components
             RoleComponent.query.filter_by(role_id=role.id).delete()
+            
+            # Add new components
             for comp_id in data['component_ids']:
                 component = DashboardComponent.query.get(comp_id)
                 if component:
-                    rc = RoleComponent(role_id=role.id, component_id=comp_id)
+                    rc = RoleComponent(
+                        role_id=role.id,
+                        component_id=comp_id,
+                        action_overrides={}
+                    )
                     db.session.add(rc)
+                    print(f"    Added component: {component.key}")
         
         db.session.commit()
-        return jsonify({'message': 'Role updated', 'role': role.to_dict()}), 200
+        print(f"  Role '{role.name}' updated")
+        
+        return jsonify({
+            'message': 'Role updated',
+            'role': role.to_dict()
+        }), 200
+        
     except Exception as e:
         db.session.rollback()
+        print(f"  Error updating role: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
+
+
+
+
 
 @admin_bp.route('/roles/<int:id>', methods=['DELETE'])
 @login_required
@@ -3313,9 +3887,44 @@ def delete_role(id):
 
 
 
-# ============================================================
-# ROLE COMPONENT MANAGEMENT
-# ============================================================
+@admin_bp.route('/debug/user-components', methods=['GET'])
+@login_required
+def debug_user_components():
+    """Debug: Check what components a user has"""
+    try:
+        from services.component_service import ComponentService
+        
+        user_id = request.args.get('user_id', type=int)
+        if user_id:
+            user = User.query.get(user_id)
+        else:
+            user = current_user
+        
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+        
+        components = ComponentService.get_user_components(user.id)
+        
+        return jsonify({
+            'user': {
+                'id': user.id,
+                'email': user.email,
+                'full_name': user.full_name,
+                'role': user.role,
+                'role_id': user.role_id
+            },
+            'components': [c.to_dict() for c in components],
+            'component_count': len(components)
+        }), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+
+
+
+ 
+# ROLE COMPONENT MANAGEMENT 
 
 
 @admin_bp.route('/roles/<int:role_id>/components/<int:component_id>', methods=['PUT'])
@@ -3452,62 +4061,77 @@ def get_role_components(role_id):
         return jsonify({'error': str(e)}), 500
 
 
+ 
+# PERMISSIONS 
 
-# ============================================================
-# PERMISSIONS
-# ============================================================
+
 
 @admin_bp.route('/permissions/me', methods=['GET'])
 @login_required
 def get_my_permissions():
-    """Get current user's permissions"""
+    """Get current user's permissions and components"""
     try:
-        # ✅ Get permissions directly from permission_service
         from permission_service import get_user_permissions as get_perms
+        from services.component_service import ComponentService
         
         permissions = get_perms(current_user)
         
-        # ✅ Get components for the current user
-        from services.component_service import ComponentService
+        #   Get components for the current user
         components = ComponentService.get_user_components(current_user.id)
+        
+        #   Debug logging
+        print(f"🔍 User {current_user.email} (role: {current_user.role}, role_id: {current_user.role_id})")
+        print(f"📦 Components found: {len(components)}")
+        for comp in components:
+            print(f"  - {comp.key}: {comp.label}")
         
         return jsonify({
             'permissions': permissions,
             'components': [c.to_dict() for c in components] if components else [],
             'role': current_user.role,
+            'role_id': current_user.role_id,
             'user_id': current_user.id,
             'email': current_user.email,
             'full_name': current_user.full_name,
             'is_super_admin': current_user.is_super_admin()
         }), 200
     except Exception as e:
-        print(f"❌ Error in get_my_permissions: {e}")
+        print(f"  Error in get_my_permissions: {e}")
         import traceback
         traceback.print_exc()
-        return jsonify({'error': str(e)}), 500
+        return jsonify({
+            'permissions': {},
+            'components': [],
+            'role': current_user.role if hasattr(current_user, 'role') else 'user',
+            'role_id': current_user.role_id if hasattr(current_user, 'role_id') else None,
+            'user_id': current_user.id if hasattr(current_user, 'id') else None,
+            'email': current_user.email if hasattr(current_user, 'email') else None,
+            'full_name': current_user.full_name if hasattr(current_user, 'full_name') else None,
+            'is_super_admin': current_user.is_super_admin() if hasattr(current_user, 'is_super_admin') else False
+        }), 200
+
+
+
+
+
 
 @admin_bp.route('/permissions/resources', methods=['GET'])
 @login_required
-@require_permission('permissions', 'read')
 def get_permission_resources():
-    """Get all resources with their actions"""
+    """Get all available permission resources (components)"""
     try:
-        from permission_service import COMPONENT_ACTION_MAP
+        components = DashboardComponent.query.filter_by(is_active=True).all()
         
-        resources = []
-        for key, actions in COMPONENT_ACTION_MAP.items():
-            component = DashboardComponent.query.filter_by(key=key).first()
-            resources.append({
-                'name': key,
-                'label': component.label if component else key.title(),
-                'actions': actions
-            })
-        
-        return jsonify(resources), 200
+        return jsonify([{
+            'id': c.id,  
+            'name': c.key,
+            'label': c.label,
+            'icon': c.icon,
+            'description': c.description,
+            'actions': ['create', 'read', 'update', 'delete', 'approve', 'reject']
+        } for c in components]), 200
     except Exception as e:
         return jsonify({'error': str(e)}), 500
-
-
 
 
 @admin_bp.route('/permissions/users/<int:user_id>', methods=['GET'])
@@ -3658,10 +4282,8 @@ def delete_user_permission(user_id, perm_id):
         return jsonify({'error': str(e)}), 500
 
 
-
-# ============================================================
-# ACTIVITIES
-# ============================================================
+ 
+# ACTIVITIES 
 
 @admin_bp.route('/activities', methods=['GET'])
 @login_required
@@ -3700,10 +4322,8 @@ def get_activities():
 
 
 
-
-# ============================================================
-# UPLOAD ROUTES
-# ============================================================
+ 
+# UPLOAD ROUTES 
 
 @admin_bp.route('/upload', methods=['POST'])
 @login_required
@@ -4294,10 +4914,11 @@ def get_referral_analytics():
         }), 200
         
     except Exception as e:
-        print(f"❌ Error in get_referral_analytics: {e}")
+        print(f"  Error in get_referral_analytics: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({'error': str(e)}), 500
+
 
 
 
@@ -4308,17 +4929,24 @@ def track_referral_navigation():
     This is a public endpoint - no authentication required.
     """
     try:
-        data = request.json
+        #   Try to get JSON data, return empty dict if fails
+        try:
+            data = request.get_json()
+            if data is None:
+                # Try to parse as form data or fallback
+                data = request.form.to_dict() or {}
+        except Exception:
+            data = {}
         
         if not data:
-            return jsonify({'error': 'No data provided'}), 400
+            return jsonify({'success': True, 'message': 'No data provided'}), 200
         
         referral_code = data.get('referralCode')
         session_id = data.get('sessionId')
         action = data.get('action', 'nav_click')
         
         if not referral_code:
-            return jsonify({'error': 'Referral code required'}), 400
+            return jsonify({'success': True, 'message': 'No referral code'}), 200
         
         # Create tracking entry
         from models import ReferralNavigation
@@ -4346,13 +4974,8 @@ def track_referral_navigation():
         return jsonify({'success': True}), 200
         
     except Exception as e:
-        print(f"❌ Error tracking referral navigation: {e}")
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)}), 500
-
-
-
+        print(f"  Error tracking referral navigation: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 200
 
 
 
@@ -4422,5 +5045,6 @@ def get_components_for_role(role):
             {'key': 'profile', 'label': 'Profile', 'icon': 'fas fa-user', 'section': 'Admin'}
         ]
     }
+   
     
     return role_components.get(role, role_components['user'])

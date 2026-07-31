@@ -99,14 +99,7 @@ class User(UserMixin, db.Model):
 
         return data
 
-    # ... rest of your User methods ...
-
-
-# ============================================================
-# TOUR MODELS
-# ============================================================
-
-
+ # TOUR MODELS 
 
 class TourPackage(db.Model):
     """Main tour packages with manager-configurable settings"""
@@ -256,6 +249,7 @@ class TourBooking(db.Model):
     full_payment_date = db.Column(db.DateTime)
     payment_notes = db.Column(db.Text)
     
+
     # Booking status
     status = db.Column(db.String(20), default='pending')  # pending, confirmed, commitment_pending, cleared, completed, cancelled, rejected
     
@@ -265,6 +259,12 @@ class TourBooking(db.Model):
     change_request_reason = db.Column(db.Text)
     change_request_status = db.Column(db.String(20))  # pending, approved, rejected
     
+
+    #Add approved_by field
+    approved_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    approved_at = db.Column(db.DateTime, nullable=True)
+
+
     # Audit
     notes = db.Column(db.Text)
     cancellation_reason = db.Column(db.Text)
@@ -284,6 +284,8 @@ class TourBooking(db.Model):
     customer_user = db.relationship('User', foreign_keys=[customer_user_id])
     payments = db.relationship('TourPayment', back_populates='booking', lazy='dynamic')
     invoice = db.relationship('TourInvoice', back_populates='booking', uselist=False)
+    approved_by_user = db.relationship('User', foreign_keys=[approved_by], backref='approved_bookings')
+
     
     def generate_reference(self):
         import random
@@ -879,10 +881,8 @@ class ContactMessage(db.Model):
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
 
-
-# ============================================================
-# JOB MODELS
-# ============================================================
+ 
+# JOB MODELS 
 
 class JobCategory(db.Model):
     """Job categories for organizing job listings"""

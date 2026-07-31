@@ -1,11 +1,7 @@
-
-# ============================================================
-# DEFAULT DASHBOARD COMPONENTS 
-# SEEDS ON NEW INSTANCE CREATION
-# ============================================================
+ # DEFAULT DASHBOARD COMPONENTS 
+# SEEDS ON NEW INSTANCE CREATION 
 
 DEFAULT_COMPONENTS = [
-    # Core Components
     {
         'key': 'overview',
         'label': 'Overview',
@@ -257,10 +253,8 @@ DEFAULT_COMPONENTS = [
         'is_active': True
     },
 ]
-
-# ============================================================
-# SEED FUNCTION
-# ============================================================
+ 
+# SEED FUNCTION 
 
 def seed_components(force=False):
     """
@@ -283,12 +277,12 @@ def seed_components(force=False):
             return False
         
         if force:
-            print("🗑️ Force mode enabled. Deleting existing components...")
+            print(" Force mode enabled. Deleting existing components...")
             DashboardComponent.query.delete()
             db.session.commit()
             print("  Existing components deleted.")
         
-        print(f"📝 Seeding {len(DEFAULT_COMPONENTS)} default components...")
+        print(f" Seeding {len(DEFAULT_COMPONENTS)} default components...")
         
         added_count = 0
         for comp_data in DEFAULT_COMPONENTS:
@@ -304,7 +298,7 @@ def seed_components(force=False):
                 for key, value in comp_data.items():
                     setattr(existing, key, value)
                 db.session.add(existing)
-                print(f"  🔄 Updated: {comp_data['key']}")
+                print(f"   Updated: {comp_data['key']}")
             else:
                 # Create new component
                 component = DashboardComponent(**comp_data)

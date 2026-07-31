@@ -130,13 +130,20 @@
                   {{ formatPaymentStatus(booking.payment_status) }}
                 </span>
               </td>
+              
+              
               <td>
                 <span v-if="booking.approved_by_name" class="approver-info">
                   <i class="fas fa-user-check"></i>
                   {{ booking.approved_by_name }}
                 </span>
+                <span v-else-if="booking.notes && booking.notes.includes('Approved by')" class="approver-info">
+                  <i class="fas fa-user-check"></i>
+                  {{ extractApproverFromNotes(booking.notes) }}
+                </span>
                 <span v-else class="approver-info empty">—</span>
               </td>
+              
               <td>
                 <div class="action-buttons">
                   <button @click="viewBooking(booking)" class="btn-action view" title="View Details">
@@ -207,6 +214,8 @@
           :booking="selectedBooking" 
           @close="closeDetailModal"
           @updated="handleBookingUpdated"
+          @approve="handleApprove"
+          @reject="handleReject"
           @payment="openPaymentModal"
         />
       </div>
@@ -232,13 +241,13 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import axios from 'axios'
-import authService from '@/services/auth'  // ✅ Using existing authService
+import authService from '@/services/auth'
 import BookingDetail from '@/components/tours/BookingDetail.vue'
 import PaymentForm from '@/components/tours/PaymentForm.vue'
 
-// ============================================================
+ 
 // STATE
-// ============================================================
+ 
 const bookings = ref([])
 const packages = ref([])
 const loading = ref(false)
@@ -257,9 +266,9 @@ const filters = ref({
   date_to: ''
 })
 
-// ============================================================
+ 
 // COMPUTED
-// ============================================================
+ 
 const filteredBookings = computed(() => {
   let result = bookings.value || []
   
@@ -312,16 +321,14 @@ const statusStats = computed(() => {
   return stats
 })
 
-// ============================================================
+ 
 // METHODS
-// ============================================================
+ 
 
-// ✅ Get current user from authService
 const getCurrentUser = () => {
   return authService.getUser()
 }
 
-// ✅ Check if payment can be processed
 const canProcessPayment = (booking) => {
   if (!booking) return false
   
@@ -342,6 +349,8 @@ const loadBookings = async () => {
     if (filters.value.package_id) params.package_id = filters.value.package_id
     
     const response = await axios.get('/api/admin/tour/bookings', { params })
+    
+    
     bookings.value = response.data.bookings || []
   } catch (error) {
     console.error('Error loading bookings:', error)
@@ -402,43 +411,114 @@ const handleBookingUpdated = () => {
   loadBookings()
 }
 
-// ✅ Approve booking with user tracking
-const approveBooking = async (booking) => {
-  if (!confirm(`Approve booking ${booking.reference}?`)) return
-  
+//  Handle approve from modal
+const handleApprove = async (booking) => {
   try {
     const currentUser = getCurrentUser()
-    await axios.put(`/api/admin/tour/bookings/${booking.id}/status`, {
+    const response = await axios.put(`/api/admin/tour/bookings/${booking.id}/status`, {
       status: 'confirmed',
       notes: `Approved by ${currentUser?.full_name || 'System'}`
     })
     
-    await loadBookings()
+    if (response.data.success) {
+      //   Update the booking in the list with the full response data
+      const index = bookings.value.findIndex(b => b.id === booking.id)
+      if (index !== -1) {
+        // Preserve existing data and merge with new data
+        bookings.value[index] = { 
+          ...bookings.value[index], 
+          ...response.data.booking,
+          approved_by_name: response.data.booking?.approved_by_name || currentUser?.full_name
+        }
+      }
+      closeDetailModal()
+      loadBookings()
+    }
   } catch (error) {
     console.error('Error approving booking:', error)
     alert('Failed to approve booking')
   }
 }
 
-// ✅ Reject booking
-const rejectBooking = async (booking) => {
-  const reason = prompt('Reason for rejection:')
-  if (reason === null) return
-  
+//  Handle reject from modal
+const handleReject = async ({ booking, reason }) => {
   try {
     const currentUser = getCurrentUser()
-    await axios.put(`/api/admin/tour/bookings/${booking.id}/status`, {
+    const response = await axios.put(`/api/admin/tour/bookings/${booking.id}/status`, {
       status: 'rejected',
       notes: `Rejected by ${currentUser?.full_name || 'System'}: ${reason}`
     })
-    await loadBookings()
+    
+    if (response.data.success) {
+      //   Update the booking in the list
+      const index = bookings.value.findIndex(b => b.id === booking.id)
+      if (index !== -1) {
+        bookings.value[index] = { 
+          ...bookings.value[index], 
+          ...response.data.booking,
+          approved_by_name: response.data.booking?.approved_by_name || currentUser?.full_name
+        }
+      }
+      closeDetailModal()
+      loadBookings()
+    }
   } catch (error) {
     console.error('Error rejecting booking:', error)
     alert('Failed to reject booking')
   }
 }
 
-// ✅ Open payment modal with status check
+//  Approve from table
+const approveBooking = async (booking) => {
+  if (!confirm(`Approve booking ${booking.reference}?`)) return
+  
+  try {
+    const currentUser = getCurrentUser()
+    const response = await axios.put(`/api/admin/tour/bookings/${booking.id}/status`, {
+      status: 'confirmed',
+      notes: `Approved by ${currentUser?.full_name || 'System'}`
+    })
+    
+    if (response.data.success) {
+      //   Update the specific booking in the list
+      const index = bookings.value.findIndex(b => b.id === booking.id)
+      if (index !== -1) {
+        bookings.value[index] = { 
+          ...bookings.value[index], 
+          ...response.data.booking,
+          approved_by_name: response.data.booking?.approved_by_name || currentUser?.full_name
+        }
+      }
+      // Reload to ensure consistency
+      await loadBookings()
+    }
+  } catch (error) {
+    console.error('Error approving booking:', error)
+    alert('Failed to approve booking')
+  }
+}
+
+//  Reject from table
+const rejectBooking = async (booking) => {
+  const reason = prompt('Reason for rejection:')
+  if (reason === null) return
+  
+  try {
+    const currentUser = getCurrentUser()
+    const response = await axios.put(`/api/admin/tour/bookings/${booking.id}/status`, {
+      status: 'rejected',
+      notes: `Rejected by ${currentUser?.full_name || 'System'}: ${reason}`
+    })
+    
+    if (response.data.success) {
+      await loadBookings()
+    }
+  } catch (error) {
+    console.error('Error rejecting booking:', error)
+    alert('Failed to reject booking')
+  }
+}
+
 const openPaymentModal = (booking) => {
   if (!booking) return
   
@@ -461,25 +541,54 @@ const handlePaymentConfirmed = () => {
   loadBookings()
 }
 
-// ✅ Export individual booking report
 const exportBookingReport = async (booking) => {
   try {
     const currentUser = getCurrentUser()
     const response = await axios.get(`/api/admin/tour/bookings/${booking.id}`)
     const fullBooking = response.data
     
+    let approvedByName = fullBooking.approved_by_name || null
+    
+    // If not found in approved_by_name, extract from notes
+    if (!approvedByName && fullBooking.notes) {
+      const notes = fullBooking.notes
+      // Pattern 1: "Approved by Name" 
+      const match1 = notes.match(/Approved by ([^\n]+)/i)
+      if (match1) {
+        approvedByName = match1[1].trim()
+      } else {
+        // Pattern 2: "by Name on date"
+        const match2 = notes.match(/by ([a-zA-Z\s]+) on/i)
+        if (match2) {
+          approvedByName = match2[1].trim()
+        } else {
+          // Pattern 3: Just "Approved by Name" without newline
+          const match3 = notes.match(/Approved by ([a-zA-Z\s]+)/i)
+          if (match3) {
+            approvedByName = match3[1].trim()
+          }
+        }
+      }
+    }
+    
+    // Final fallback
+    if (!approvedByName) {
+      approvedByName = 'Not approved yet'
+    }
+    
+    
     const reportLines = []
     const separator = '='.repeat(60)
     const divider = '-'.repeat(40)
     
     reportLines.push(separator)
-    reportLines.push('TOUR BOOKING REPORT')
+    reportLines.push('MERU DAIRY TOUR BOOKING REPORT')
     reportLines.push(separator)
     reportLines.push('')
     reportLines.push(`Reference: ${fullBooking.reference}`)
     reportLines.push(`Status: ${formatStatus(fullBooking.status)}`)
+    reportLines.push(`Approved By: ${approvedByName}`)
     reportLines.push(`Payment Status: ${formatPaymentStatus(fullBooking.payment_status)}`)
-    reportLines.push(`Approved By: ${fullBooking.approved_by_name || 'Not approved yet'}`)
     reportLines.push('')
     
     reportLines.push(divider)
@@ -531,12 +640,18 @@ const exportBookingReport = async (booking) => {
     reportLines.push('')
     
     if (fullBooking.notes) {
-      reportLines.push(divider)
-      reportLines.push('NOTES')
-      reportLines.push(divider)
-      reportLines.push(fullBooking.notes)
-      reportLines.push('')
+      
+      let notesContent = fullBooking.notes
+      if (notesContent.includes('Approved by')) {
+        
+        reportLines.push(divider)
+        reportLines.push('NOTES')
+        reportLines.push(divider)
+        reportLines.push(notesContent)
+        reportLines.push('')
+      }
     }
+    
     
     if (fullBooking.payments && fullBooking.payments.length > 0) {
       reportLines.push(divider)
@@ -575,8 +690,14 @@ const exportBookingReport = async (booking) => {
     alert('Failed to generate report')
   }
 }
-
-// ✅ Export all bookings as CSV
+const extractApproverFromNotes = (notes) => {
+  if (!notes) return null
+  const match = notes.match(/Approved by ([^\n]+)/i)
+  if (match) {
+    return match[1].trim()
+  }
+  return null
+}
 const exportBookings = () => {
   if (filteredBookings.value.length === 0) {
     alert('No bookings to export')
@@ -622,7 +743,6 @@ const nextPage = () => {
   if (currentPage.value < totalPages.value) currentPage.value++
 }
 
-// ✅ Formatting helpers - NO ROUNDING
 const formatAmount = (amount) => {
   if (amount === null || amount === undefined) return '0.00'
   return amount.toFixed(2)
@@ -675,25 +795,21 @@ const formatPaymentStatus = (status) => {
   return map[status] || status
 }
 
-// ============================================================
+ 
 // WATCHERS
-// ============================================================
+ 
 watch(() => filters.value, () => {
   applyFilters()
 }, { deep: true })
 
-// ============================================================
+ 
 // LIFECYCLE
-// ============================================================
+ 
 onMounted(() => {
   loadBookings()
   loadPackages()
 })
 </script>
-
-
-
-
 
 <style scoped>
 .tour-manager-bookings {

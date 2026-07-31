@@ -1,7 +1,8 @@
 
 from flask import Flask, send_from_directory, jsonify, request, send_file
+
 from flask_cors import CORS
-from flask_login import LoginManager
+from flask_login import LoginManager, current_user
 from werkzeug.utils import secure_filename
 from models import  db, User
 from dotenv import load_dotenv
@@ -19,8 +20,12 @@ from sqlalchemy.engine import Engine
 import sqlite3
 from sqlalchemy.exc import OperationalError
 import time
+from datetime import datetime, timedelta
+from session_middleware import session_timeout_required, update_session_activity, get_session_status
 
-# Import unified blueprints
+
+
+
 from admin_routes import admin_bp
 from public_routes import public_bp
 from auth_routes import auth_bp
@@ -39,9 +44,9 @@ if not hasattr(pkgutil, 'get_loader'):
             return None
     pkgutil.get_loader = _get_loader
 
-# ============================================================================
+ 
 # APP INITIALIZATION
-# ============================================================================
+ 
 
 dotenv_path = os.path.join(os.path.dirname(__file__), '.env')
 if not os.path.exists(dotenv_path):
@@ -50,9 +55,9 @@ load_dotenv(dotenv_path)
 
 app = Flask(__name__, static_folder='../dist', static_url_path='')
 
-# ============================================================================
+ 
 # CONFIGURATION
-# ============================================================================
+ 
 
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'your-secret-key-change-this-in-production')
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///meru_dairy.db'
@@ -61,18 +66,32 @@ app.config['FRONTEND_URL'] = os.environ.get('FRONTEND_URL', 'http://localhost:51
 app.config['UPLOAD_FOLDER'] = os.path.join(os.path.dirname(__file__), 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB
 
+
+# SESSION CONFIGURATION
+
+# Session timeout in 30 minutes
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(minutes=30)
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['SESSION_COOKIE_SECURE'] = os.environ.get('SESSION_COOKIE_SECURE', '0') == '1'
+app.config['SESSION_REFRESH_EACH_REQUEST'] = True
+
+app.config['SESSION_LAST_ACTIVITY'] = 'last_activity'
+
+
+
 
 app.config['STATIC_FOLDER'] = 'static'
 app.config['STATIC_URL_PATH'] = '/static'
 
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 
-# ============================================================================
+
+
+
+
 # EXTENSIONS INITIALIZATION
-# ============================================================================
+
 
 CORS(app, supports_credentials=True)
 db.init_app(app)
@@ -91,26 +110,48 @@ def load_user(user_id):
 
 mail = Mail()
 
-# ============================================================================
+ 
 # BLUEPRINT REGISTRATION
-# ============================================================================
+ 
 
 #  Register blueprints
 app.register_blueprint(admin_bp)          # admin endpoints
 app.register_blueprint(public_bp)         # / public endpoints
 app.register_blueprint(auth_bp, url_prefix='/api')  # Auth endpoints
 
-# ============================================================================
+ 
 # MIDDLEWARE
-# ============================================================================
+ 
+
+# @app.before_request
+# def check_permissions():
+#     return permission_middleware()
+
 
 @app.before_request
-def check_permissions():
+def before_request():
+    """Update session activity on every request"""
+    update_session_activity()
     return permission_middleware()
 
-# ============================================================================
+
+
+@app.after_request
+def after_request(response):
+    """Add session status to response headers"""
+    if current_user.is_authenticated:
+        from flask import g
+        if hasattr(g, 'session_remaining'):
+            response.headers['X-Session-Remaining'] = str(int(g.session_remaining))
+    return response
+
+
+
+
+
+ 
 # UTILITY FUNCTIONS
-# ============================================================================
+ 
 
 def allowed_file(filename):
     """Check if file type is allowed for upload"""
@@ -148,9 +189,9 @@ def with_retry(func, max_retries=3, delay=0.5):
         return None
     return wrapper
 
-# ============================================================================
+ 
 # STATIC FILE ROUTES
-# ============================================================================
+ 
 
 @app.route('/uploads/<path:filename>', methods=['GET'])
 def serve_upload(filename):
@@ -177,9 +218,9 @@ def serve_backend_static(filename):
         return jsonify({'error': 'File not found'}), 404
 
 
-# ============================================================================
+ 
 # HEALTH CHECK
-# ============================================================================
+ 
 
 @app.route('/api/health', methods=['GET'])
 def health_check():
@@ -190,9 +231,9 @@ def health_check():
         'message': 'Meru Dairy API is running'
     }), 200
 
-# ============================================================================
+ 
 # FRONTEND SERVING
-# ============================================================================
+ 
 
 @app.route('/', defaults={'path': ''})
 @app.route('/<path:path>')
@@ -236,10 +277,8 @@ with app.app_context():
 
 
 from seed_components import seed_components
-
-# ============================================================
-# DATABASE INITIALIZATION & SEEDING
-# ============================================================
+ 
+# DATABASE INITIALIZATION & SEEDING 
 
 with app.app_context():
     # Create all tables

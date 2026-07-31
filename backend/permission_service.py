@@ -4,10 +4,12 @@ from services.component_service import ComponentService
 from functools import wraps
 from flask import jsonify
 from models import DashboardComponent, RoleComponent, Role, User
+ 
+# SYSTEM ROLE PERMISSIONS (Hardcoded for system roles) 
 
-# ============================================================
-# SYSTEM ROLE PERMISSIONS (Hardcoded for system roles)
-# ============================================================
+
+
+
 
 ROLE_PERMISSIONS = {
     'super_admin': {
@@ -106,10 +108,8 @@ ROLE_PERMISSIONS = {
         'activities': {'read': True},
     },
 }
-
-# ============================================================
-# COMPONENT ACTION MAP
-# ============================================================
+ 
+# COMPONENT ACTION MAP 
 
 COMPONENT_ACTION_MAP = {
     'overview': ['read'],
@@ -138,19 +138,15 @@ COMPONENT_ACTION_MAP = {
     'profile': ['read', 'update'],
     'activities': ['read'],
 }
-
-# ============================================================
-# SYSTEM ROLES LIST
-# ============================================================
+ 
+# SYSTEM ROLES LIST 
 
 SYSTEM_ROLES = ['super_admin', 'admin', 'tour_manager', 'tour_assistant', 'partner']
 
 def is_custom_role(role):
     return role not in SYSTEM_ROLES
-
-# ============================================================
-# REQUIRE PERMISSION DECORATOR
-# ============================================================
+ 
+# REQUIRE PERMISSION DECORATOR 
 
 def require_permission(resource, action):
     """
@@ -172,10 +168,8 @@ def require_permission(resource, action):
             return f(*args, **kwargs)
         return decorated_function
     return decorator
-
-# ============================================================
-# HAS PERMISSION
-# ============================================================
+ 
+# HAS PERMISSION 
 
 
 def has_permission(user, resource, action, resource_id=None):
@@ -346,10 +340,8 @@ def get_user_permissions(user):
         print(f"Error applying custom permissions: {e}")
     
     return permissions
-
-# ============================================================
-# GET RESOURCE USERS
-# ============================================================
+ 
+# GET RESOURCE USERS 
 
 def get_resource_users(resource_type, resource_id, action='read'):
     from models import User

@@ -81,7 +81,7 @@
             <th>Status</th>
             <th>Referral Stats</th>
             <th>Joined</th>
-            <th>Actions</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -128,37 +128,9 @@
               </div>
             </td>
             <td>
-              <div class="action-buttons">
-                <!-- Edit -->
-                <button @click="editUser(user)" class="action-btn edit" title="Edit">
-                  <i class="fas fa-edit"></i>
-                </button>
-                
-                <!-- Approve -->
-                <button v-if="!user.is_approved" @click="approveUser(user.id)" class="action-btn approve" title="Approve">
-                  <i class="fas fa-check-circle"></i>
-                </button>
-                
-                <!-- Suspend -->
-                <button v-if="user.is_active && user.id !== currentUserId" @click="suspendUser(user)" class="action-btn suspend" title="Suspend">
-                  <i class="fas fa-ban"></i>
-                </button>
-                
-                <!-- Activate -->
-                <button v-if="!user.is_active && user.id !== currentUserId" @click="activateUser(user.id)" class="action-btn activate" title="Activate">
-                  <i class="fas fa-play-circle"></i>
-                </button>
-                
-                <!-- Reset Password -->
-                <button @click="openResetModal(user)" class="action-btn reset" title="Reset Password">
-                  <i class="fas fa-key"></i>
-                </button>
-                
-                <!-- Delete -->
-                <button v-if="user.id !== currentUserId" @click="openDeleteModal(user)" class="action-btn delete" title="Delete">
-                  <i class="fas fa-trash-alt"></i>
-                </button>
-              </div>
+              <button @click="openUserActions(user)" class="btn-view">
+                <i class="fas fa-ellipsis-v"></i>
+              </button>
             </td>
           </tr>
           <tr v-if="filteredUsers.length === 0">
@@ -181,6 +153,83 @@
       <button @click="nextPage" :disabled="currentPage === totalPages" class="page-btn">
         Next <i class="fas fa-chevron-right"></i>
       </button>
+    </div>
+
+    <!-- User Actions Modal -->
+    <div v-if="showUserActionsModal" class="modal-overlay" @click.self="closeUserActionsModal">
+      <div class="modal-container modal-md">
+        <div class="modal-header">
+          <h2>User Actions</h2>
+          <button class="close-btn" @click="closeUserActionsModal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <!-- User Info -->
+          <div class="user-profile-summary">
+            <div class="user-avatar-large">
+              <i class="fas fa-user-circle"></i>
+            </div>
+            <div class="user-profile-info">
+              <h3>{{ selectedUser?.full_name }}</h3>
+              <p>{{ selectedUser?.email }}</p>
+              <span :class="['role-badge', getRoleClass(selectedUser?.role)]">
+                {{ getRoleLabel(selectedUser?.role) }}
+              </span>
+              <div class="status-group" style="margin-top: 0.5rem;">
+                <span :class="['status', selectedUser?.is_active ? 'active' : 'inactive']">
+                  {{ selectedUser?.is_active ? 'Active' : 'Inactive' }}
+                </span>
+                <span v-if="!selectedUser?.is_approved" class="status pending">
+                  Pending
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-divider"></div>
+
+          <!-- Action Buttons Grid -->
+          <div class="action-buttons-grid">
+            <!-- Edit -->
+            <button @click="editUserFromModal" class="action-card-btn edit">
+              <i class="fas fa-edit"></i>
+              <span>Edit User</span>
+            </button>
+
+            <!-- Approve -->
+            <button v-if="!selectedUser?.is_approved && selectedUser?.id !== currentUserId" @click="approveUserFromModal" class="action-card-btn approve">
+              <i class="fas fa-check-circle"></i>
+              <span>Approve</span>
+            </button>
+
+            <!-- Suspend -->
+            <button v-if="selectedUser?.is_active && selectedUser?.id !== currentUserId" @click="suspendUserFromModal" class="action-card-btn suspend">
+              <i class="fas fa-ban"></i>
+              <span>Suspend</span>
+            </button>
+
+            <!-- Activate -->
+            <button v-if="!selectedUser?.is_active && selectedUser?.id !== currentUserId" @click="activateUserFromModal" class="action-card-btn activate">
+              <i class="fas fa-play-circle"></i>
+              <span>Activate</span>
+            </button>
+
+            <!-- Reset Password -->
+            <button @click="resetPasswordFromModal" class="action-card-btn reset">
+              <i class="fas fa-key"></i>
+              <span>Reset Password</span>
+            </button>
+
+            <!-- Delete -->
+            <button v-if="selectedUser?.id !== currentUserId" @click="deleteUserFromModal" class="action-card-btn delete">
+              <i class="fas fa-trash-alt"></i>
+              <span>Delete</span>
+            </button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button @click="closeUserActionsModal" class="btn-close-modal">Close</button>
+        </div>
+      </div>
     </div>
 
     <!-- Create/Edit Modal -->
@@ -301,7 +350,7 @@
     <div class="modal-overlay" v-if="showDeleteModal" @click.self="closeDeleteModal">
       <div class="modal-container modal-sm">
         <div class="modal-header" style="background: linear-gradient(135deg, #dc2626, #b91c1c);">
-          <h2>⚠️ Permanently Delete User</h2>
+          <h2>  Permanently Delete User</h2>
           <button class="close-btn" @click="closeDeleteModal">&times;</button>
         </div>
         <div class="modal-body">
@@ -380,6 +429,10 @@ const roleFilter = ref('')
 const statusFilter = ref('')
 const currentPage = ref(1)
 const itemsPerPage = 10
+
+// User Actions Modal
+const showUserActionsModal = ref(false)
+const selectedUser = ref(null)
 
 // Modal states
 const showModal = ref(false)
@@ -482,6 +535,67 @@ const nextPage = () => {
   if (currentPage.value < totalPages.value) currentPage.value++
 }
 
+// ========== USER ACTIONS MODAL ==========
+const openUserActions = (user) => {
+  selectedUser.value = user
+  showUserActionsModal.value = true
+}
+
+const closeUserActionsModal = () => {
+  showUserActionsModal.value = false
+  selectedUser.value = null
+}
+
+//   Actions from modal - Fixed to work properly
+const editUserFromModal = () => {
+  if (selectedUser.value) {
+    const user = selectedUser.value
+    closeUserActionsModal()
+    // Call the edit function directly
+    editUser(user)
+  }
+}
+
+const approveUserFromModal = async () => {
+  if (selectedUser.value) {
+    const userId = selectedUser.value.id
+    closeUserActionsModal()
+    await approveUser(userId)
+  }
+}
+
+const suspendUserFromModal = () => {
+  if (selectedUser.value) {
+    const user = selectedUser.value
+    closeUserActionsModal()
+    suspendUser(user)
+  }
+}
+
+const activateUserFromModal = async () => {
+  if (selectedUser.value) {
+    const userId = selectedUser.value.id
+    closeUserActionsModal()
+    await activateUser(userId)
+  }
+}
+
+const resetPasswordFromModal = () => {
+  if (selectedUser.value) {
+    const user = selectedUser.value
+    closeUserActionsModal()
+    openResetModal(user)
+  }
+}
+
+const deleteUserFromModal = () => {
+  if (selectedUser.value) {
+    const user = selectedUser.value
+    closeUserActionsModal()
+    openDeleteModal(user)
+  }
+}
+
 // ========== CREATE/EDIT USER ==========
 const openCreateModal = () => {
   editingUser.value = null
@@ -539,10 +653,10 @@ const closeModal = () => {
 const approveUser = async (userId) => {
   try {
     await api.post(`/admin/users/${userId}/approve`)
-    toast.success('User approved')
+    toast.success('User approved successfully')
     await loadUsers()
   } catch (error) {
-    toast.error('Failed to approve user')
+    toast.error(error.response?.data?.error || 'Failed to approve user')
   }
 }
 
@@ -579,14 +693,15 @@ const closeSuspendModal = () => {
 
 // ========== ACTIVATE ==========
 const activateUser = async (userId) => {
-  if (confirm('Activate this user? They will be able to log in again.')) {
-    try {
-      await api.post(`/admin/users/${userId}/activate`)
-      toast.success('User activated successfully')
-      await loadUsers()
-    } catch (error) {
-      toast.error('Failed to activate user')
-    }
+  if (!confirm('Activate this user? They will be able to log in again.')) {
+    return
+  }
+  try {
+    await api.post(`/admin/users/${userId}/activate`)
+    toast.success('User activated successfully')
+    await loadUsers()
+  } catch (error) {
+    toast.error('Failed to activate user')
   }
 }
 
@@ -657,7 +772,6 @@ const confirmDelete = async () => {
   
   deleting.value = true
   try {
-    //   This will trigger the cascade delete on the backend
     await api.delete(`/admin/users/${deleteUserData.value.id}`)
     toast.success(`User ${deleteUserData.value.email} has been permanently deleted with all related data`)
     closeDeleteModal()
@@ -712,6 +826,152 @@ onMounted(async () => {
 </script>
 
 
+
+
+
+
+
+
+
+
+
+
+<style scoped>
+.user-profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1rem 0;
+}
+
+.user-avatar-large {
+  font-size: 4rem;
+  color: #94a3b8;
+}
+
+.user-profile-info h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #1e3a8a;
+}
+
+.user-profile-info p {
+  margin: 0.25rem 0;
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+.action-divider {
+  border-top: 1px solid #e5e7eb;
+  margin: 1rem 0;
+}
+
+.action-buttons-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+}
+
+.action-card-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: white;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #1a1a2e;
+}
+
+.action-card-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.action-card-btn i {
+  font-size: 1.5rem;
+}
+
+.action-card-btn.edit:hover { border-color: #3b82f6; background: #eff6ff; }
+.action-card-btn.edit i { color: #3b82f6; }
+
+.action-card-btn.approve:hover { border-color: #10b981; background: #ecfdf5; }
+.action-card-btn.approve i { color: #10b981; }
+
+.action-card-btn.suspend:hover { border-color: #f59e0b; background: #fffbeb; }
+.action-card-btn.suspend i { color: #f59e0b; }
+
+.action-card-btn.activate:hover { border-color: #10b981; background: #ecfdf5; }
+.action-card-btn.activate i { color: #10b981; }
+
+.action-card-btn.reset:hover { border-color: #8b5cf6; background: #f5f3ff; }
+.action-card-btn.reset i { color: #8b5cf6; }
+
+.action-card-btn.delete:hover { border-color: #ef4444; background: #fef2f2; }
+.action-card-btn.delete i { color: #ef4444; }
+
+.btn-view {
+  background: none;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+  color: #6b7280;
+  transition: all 0.2s;
+}
+
+.btn-view:hover {
+  background: #f1f5f9;
+  color: #1e3a8a;
+  border-color: #1e3a8a;
+}
+
+.modal-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-close-modal {
+  padding: 0.6rem 1.5rem;
+  background: #f1f5f9;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  color: #374151;
+  transition: all 0.2s;
+}
+
+.btn-close-modal:hover {
+  background: #e5e7eb;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .action-buttons-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .user-profile-summary {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .action-buttons-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
 
 <style scoped>
 .user-management {

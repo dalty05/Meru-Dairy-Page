@@ -183,9 +183,9 @@ import { Chart, registerables, Filler } from 'chart.js'
 
 Chart.register(...registerables, Filler)
 
-// ============================================================
+ 
 // STATE
-// ============================================================
+ 
 
 const loading = ref(false)
 const error = ref(null)
@@ -199,9 +199,9 @@ const sourcesChart = ref(null)
 let trendChartInstance = null
 let sourcesChartInstance = null
 
-// ============================================================
+ 
 // COMPUTED
-// ============================================================
+ 
 
 const overview = computed(() => analyticsData.value?.overview || {})
 const topLinks = computed(() => analyticsData.value?.top_links || [])
@@ -209,9 +209,9 @@ const dailyTrend = computed(() => analyticsData.value?.daily_trend || { dates: [
 const topSources = computed(() => analyticsData.value?.top_sources || [])
 const recentActivity = computed(() => analyticsData.value?.recent_activity || [])
 
-// ============================================================
+ 
 // METHODS
-// ============================================================
+ 
 
 //   Check if there's data for charts
 const hasClickData = computed(() => {
@@ -375,9 +375,9 @@ watch(days, () => {
   loadAnalytics()
 })
 
-// ============================================================
+ 
 // LIFECYCLE
-// ============================================================
+ 
 
 onMounted(() => {
   loadAnalytics()

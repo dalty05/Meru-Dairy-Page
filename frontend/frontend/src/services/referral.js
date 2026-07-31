@@ -2,9 +2,9 @@ import api from './api'
 
 class ReferralService {
   
-  // ============================================================
+   
   // ANALYTICS
-  // ============================================================
+   
  
   async getAnalytics(days = 30) {
     const response = await api.get('/admin/referral/analytics', {
@@ -26,9 +26,9 @@ class ReferralService {
     return response.data
   }
   
-  // ============================================================
+   
   // REFERRAL LINKS 
-  // ============================================================
+   
   
   async getLinks() {
     const response = await api.get('/admin/partners/links')
@@ -59,9 +59,9 @@ class ReferralService {
     return response.data
   }
   
-  // ============================================================
+   
   // REFERRAL CLICKS
-  // ============================================================
+   
 
   async getClicks(linkId, days = 30) {
     const response = await api.get(`/admin/referral/links/${linkId}/clicks`, {
@@ -76,9 +76,9 @@ class ReferralService {
     return response.data
   }
   
-  // ============================================================
+   
   // PARTNER MANAGEMENT (Admin only)
-  // ============================================================
+   
   
  
   async getPartnerStats(partnerId) {

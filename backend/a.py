@@ -146,7 +146,7 @@ def list_role_components(role_identifier):
             print_table(headers, rows)
             print(f"\nTotal: {len(rows)} components assigned to '{role.name}'")
         else:
-            print(f"\n⚠️ No components assigned to '{role.name}'")
+            print(f"\n  No components assigned to '{role.name}'")
 
 def find_component(component_key):
     """Find which roles have a specific component"""
@@ -156,7 +156,7 @@ def find_component(component_key):
             print(f"  Component '{component_key}' not found")
             return
         
-        print_header(f"🔍 ROLES WITH COMPONENT: {component.label} ({component.key})")
+        print_header(f"ROLES WITH COMPONENT: {component.label} ({component.key})")
         
         # Find roles with this component
         role_components = RoleComponent.query.filter_by(component_id=component.id).join(Role).all()
@@ -179,7 +179,7 @@ def find_component(component_key):
             print_table(headers, rows)
             print(f"\nTotal: {len(rows)} roles have '{component_key}'")
         else:
-            print(f"\n⚠️ No roles have '{component_key}'")
+            print(f"\n  No roles have '{component_key}'")
 
 def add_component(role_identifier, component_key):
     """Add a component to a role"""
@@ -208,7 +208,7 @@ def add_component(role_identifier, component_key):
         ).first()
         
         if existing:
-            print(f"⚠️ Component '{component_key}' is already assigned to role '{role.name}'")
+            print(f"  Component '{component_key}' is already assigned to role '{role.name}'")
             return
         
         # Add component
@@ -248,7 +248,7 @@ def remove_component(role_identifier, component_key):
         ).first()
         
         if not existing:
-            print(f"⚠️ Component '{component_key}' is not assigned to role '{role.name}'")
+            print(f"  Component '{component_key}' is not assigned to role '{role.name}'")
             return
         
         # Remove component
@@ -280,7 +280,7 @@ def delete_component(component_key, force=False):
                 roles_with_component.append(role.name)
         
         if assignments:
-            print(f"\n⚠️ This component is assigned to {len(assignments)} role(s):")
+            print(f"\n  This component is assigned to {len(assignments)} role(s):")
             for role_name in roles_with_component:
                 print(f"  - {role_name}")
         else:
@@ -316,7 +316,7 @@ def batch_delete_components():
         ).all()
         
         if not components:
-            print("⚠️ No components found in the system")
+            print("  No components found in the system")
             return
         
         print_header("🗑️ BATCH DELETE COMPONENTS")
@@ -340,7 +340,7 @@ def batch_delete_components():
             return
         
         if choice.lower() == 'all':
-            print(f"\n⚠️ You are about to delete ALL {len(comp_list)} components")
+            print(f"\n  You are about to delete ALL {len(comp_list)} components")
             print("This will also remove all role assignments for these components")
             confirm = input("Are you sure? (yes/no): ")
             if confirm.lower() == 'yes':
@@ -365,7 +365,7 @@ def batch_delete_components():
                 if 0 <= idx < len(comp_list):
                     selected.append(comp_list[idx])
                 else:
-                    print(f"⚠️ Invalid number: {part}")
+                    print(f"  Invalid number: {part}")
         
         if not selected:
             print("No valid selections made")
@@ -458,7 +458,7 @@ def show_role_users(role_identifier):
             print_table(headers, rows)
             print(f"\nTotal: {len(rows)} users assigned to '{role.name}'")
         else:
-            print(f"\n⚠️ No users assigned to '{role.name}'")
+            print(f"\n  No users assigned to '{role.name}'")
 
 def show_stats():
     """Show system statistics"""
@@ -501,7 +501,7 @@ def show_stats():
             print(f"  - {section}: {count} components")
         
         if orphaned > 0:
-            print(f"\n⚠️ {orphaned} orphaned assignments detected. Run 'cleanup-orphaned' to fix.")
+            print(f"\n  {orphaned} orphaned assignments detected. Run 'cleanup-orphaned' to fix.")
 
 def interactive_mode():
     """Interactive mode for component management"""

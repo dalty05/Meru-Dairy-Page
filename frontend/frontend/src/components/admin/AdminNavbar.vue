@@ -1,5 +1,3 @@
-<!-- frontend/src/components/admin/AdminNavbar.vue -->
-
 <template>
   <header class="admin-navbar">
     <div class="navbar-left">

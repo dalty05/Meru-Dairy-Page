@@ -1,4 +1,3 @@
-<!-- frontend/src/components/admin/Activities.vue -->
 <template>
   <div class="activities-container">
     <div class="activities-header">

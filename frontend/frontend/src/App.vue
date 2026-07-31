@@ -1,6 +1,6 @@
 <template>
   <div id="app">
-    <!-- ✅ Fade transition wrapper -->
+    <!--   Fade transition wrapper -->
     <Transition name="fade" mode="out-in">
       <!-- Loading state -->
       <div v-if="isLoading" key="loading" class="app-loading">
@@ -57,7 +57,7 @@ export default {
       await router.isReady()
       await nextTick()
       
-      // ✅ Small delay for smoother transition
+      //   Small delay for smoother transition
       setTimeout(() => {
         isLoading.value = false
       }, 200)
@@ -96,7 +96,7 @@ body {
   flex: 1;
 }
 
-/* ✅ Fade Transition */
+/*   Fade Transition */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.4s ease;

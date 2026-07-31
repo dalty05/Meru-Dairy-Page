@@ -88,7 +88,7 @@
         <p>Loading payments...</p>
       </div>
 
-      <div v-else-if="filteredPayments.length === 0" class="empty-state">
+      <div v-else-if="paginatedPayments.length === 0" class="empty-state">
         <i class="fas fa-inbox"></i>
         <h3>No Payments Found</h3>
         <p>Try adjusting your filters or check back later</p>
@@ -265,18 +265,22 @@
   </div>
 </template>
 
+
+
+
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import axios from 'axios'
+import * as XLSX from 'xlsx'
 import PaymentForm from '@/components/tours/PaymentForm.vue'
 
 // ============================================================
 // STATE
 // ============================================================
-const bookings = ref([])
+const allBookings = ref([])
 const loading = ref(false)
 const currentPage = ref(1)
-const perPage = ref(10)
+const perPage = ref(20)
 const selectedBooking = ref(null)
 const paymentBooking = ref(null)
 
@@ -292,8 +296,9 @@ const filters = ref({
 // ============================================================
 // COMPUTED
 // ============================================================
+
 const filteredPayments = computed(() => {
-  let result = bookings.value
+  let result = allBookings.value
   
   if (filters.value.search) {
     const query = filters.value.search.toLowerCase()
@@ -331,30 +336,37 @@ const totalPages = computed(() => {
   return Math.ceil(filteredPayments.value.length / perPage.value)
 })
 
+// Stats
 const totalRevenue = computed(() => {
-  return bookings.value
+  return allBookings.value
     .filter(b => b.payment_status === 'fully_paid' || b.status === 'completed')
-    .reduce((sum, b) => sum + b.total_amount, 0)
+    .reduce((sum, b) => sum + (b.total_amount || 0), 0)
 })
 
 const commitmentPaid = computed(() => {
-  return bookings.value
+  return allBookings.value
     .filter(b => b.commitment_paid)
-    .reduce((sum, b) => sum + b.commitment_amount, 0)
+    .reduce((sum, b) => sum + (b.commitment_amount || 0), 0)
 })
 
 const fullyPaidCount = computed(() => {
-  return bookings.value.filter(b => b.payment_status === 'fully_paid').length
+  return allBookings.value.filter(b => b.payment_status === 'fully_paid').length
 })
 
 const pendingPayments = computed(() => {
-  return bookings.value.filter(b => b.payment_status === 'pending' && b.status !== 'rejected' && b.status !== 'cancelled').length
+  return allBookings.value.filter(b => 
+    b.payment_status === 'pending' && 
+    b.status !== 'rejected' && 
+    b.status !== 'cancelled'
+  ).length
 })
 
 // ============================================================
 // METHODS
 // ============================================================
+
 const canProcessPayment = (booking) => {
+  if (!booking) return false
   if (booking.status === 'rejected' || booking.status === 'cancelled') {
     return false
   }
@@ -376,10 +388,33 @@ const getCommitmentPercentage = (booking) => {
 const loadPayments = async () => {
   loading.value = true
   try {
-    const response = await axios.get('/api/admin/tour/bookings')
-    bookings.value = response.data.bookings || []
+    const countResponse = await axios.get('/api/admin/tour/bookings', {
+      params: { per_page: 1 }
+    })
+    const total = countResponse.data.total || 0
+    
+    let allData = []
+    const batchSize = 100
+    const totalPages = Math.ceil(total / batchSize)
+    
+    for (let page = 1; page <= totalPages; page++) {
+      const response = await axios.get('/api/admin/tour/bookings', {
+        params: {
+          page: page,
+          per_page: batchSize
+        }
+      })
+      const batch = response.data.bookings || []
+      allData = [...allData, ...batch]
+    }
+    
+    allBookings.value = allData
+    currentPage.value = 1
+    
   } catch (error) {
+    console.error('Error loading payments:', error)
     alert('Failed to load payments')
+    allBookings.value = []
   } finally {
     loading.value = false
   }
@@ -425,33 +460,337 @@ const handlePaymentConfirmed = () => {
   loadPayments()
 }
 
+
+
+// ============================================================
+// ✅ EXPORT PAYMENTS - XLSX WITH SYSTEM THEME COLORS
+// ============================================================
+
 const exportPayments = () => {
   if (filteredPayments.value.length === 0) {
     alert('No payments to export')
     return
   }
+
+  // Get current user
+  let currentUser = 'System'
+  try {
+    const user = JSON.parse(localStorage.getItem('user') || '{}')
+    currentUser = user.full_name || 'System'
+  } catch {
+    currentUser = 'System'
+  }
+
+  // Prepare data for the sheet
+  const data = []
   
-  const headers = ['Reference', 'Customer', 'Email', 'Total Amount', 'Paid', 'Balance', 'Payment Status', 'Booking Status']
-  const rows = filteredPayments.value.map(b => [
-    b.reference,
-    b.customer_name,
-    b.customer_email,
-    b.total_amount,
-    b.commitment_paid ? b.commitment_amount : 0,
-    b.total_amount - (b.commitment_paid ? b.commitment_amount : 0),
-    b.payment_status,
-    b.status
+  // ============================================================
+  // ✅ HEADER SECTION
+  // ============================================================
+  data.push(['MERU CENTRAL DAIRY CO-OPERATIVE UNION LTD'])
+  data.push(['Payment Management Report'])
+  data.push([`Generated: ${new Date().toLocaleString('en-KE', { dateStyle: 'full', timeStyle: 'medium' })}`])
+  data.push([]) // Empty row for spacing
+  
+  // ============================================================
+  // ✅ HEADERS
+  // ============================================================
+  data.push([
+    'Reference',
+    'Customer',
+    'Package',
+    'Tour Date',
+    'People',
+    'Total Amount (KES)',
+    'Paid (KES)',
+    'Balance (KES)',
+    'Status',
+    'Payment Status'
   ])
   
-  const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
-  const blob = new Blob([csv], { type: 'text/csv' })
+  // ============================================================
+  // ✅ DATA ROWS
+  // ============================================================
+  filteredPayments.value.forEach(b => {
+    let tourDate = 'N/A'
+    if (b.tour_date) {
+      try {
+        tourDate = new Date(b.tour_date).toLocaleDateString('en-KE', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric'
+        })
+      } catch {
+        tourDate = 'N/A'
+      }
+    }
+    
+    const statusMap = {
+      'pending': 'Pending',
+      'confirmed': 'Confirmed',
+      'commitment_pending': 'Commitment Pending',
+      'cleared': 'Cleared',
+      'completed': 'Completed',
+      'cancelled': 'Cancelled',
+      'rejected': 'Rejected'
+    }
+    const status = statusMap[b.status] || b.status || 'N/A'
+    
+    const paymentStatusMap = {
+      'pending': 'Pending',
+      'commitment_paid': 'Commitment Paid',
+      'fully_paid': 'Fully Paid'
+    }
+    const paymentStatus = paymentStatusMap[b.payment_status] || b.payment_status || 'N/A'
+    
+    const paidAmount = b.commitment_paid ? (b.commitment_amount || 0) : 0
+    const balance = (b.total_amount || 0) - paidAmount
+    
+    data.push([
+      b.reference || 'N/A',
+      b.customer_name || 'N/A',
+      b.package?.name || 'N/A',
+      tourDate,
+      b.people_count || 0,
+      (b.total_amount || 0).toFixed(2),
+      paidAmount.toFixed(2),
+      balance.toFixed(2),
+      status,
+      paymentStatus
+    ])
+  })
+  
+  // ============================================================
+  // ✅ SPACING AND FOOTER
+  // ============================================================
+  data.push([]) // Empty row for spacing
+  data.push([`Generated By: ${currentUser}`])
+  data.push([`Generated On: ${new Date().toLocaleString('en-KE', { dateStyle: 'full', timeStyle: 'medium' })}`])
+
+  // Create workbook and worksheet
+  const wb = XLSX.utils.book_new()
+  const ws = XLSX.utils.aoa_to_sheet(data)
+
+  // ============================================================
+  // ✅ SYSTEM THEME COLORS
+  // ============================================================
+  const primaryColor = '1e3a8a'    // Dark blue - Primary
+  const accentColor = 'f59e0b'     // Gold/Orange - Accent
+  const lightBlue = 'dbeafe'       // Light blue - Alternate rows
+  const lightGold = 'fef3c7'       // Light gold - Summary/Badges
+  const headerBg = '1e3a8a'        // Dark blue header
+  const headerText = 'ffffff'      // White text
+  const borderColor = 'cbd5e1'     // Light gray border
+
+  // ============================================================
+  // ✅ SET COLUMN WIDTHS
+  // ============================================================
+  ws['!cols'] = [
+    { wch: 18 }, // Reference
+    { wch: 25 }, // Customer
+    { wch: 30 }, // Package
+    { wch: 18 }, // Tour Date
+    { wch: 10 }, // People
+    { wch: 18 }, // Total Amount
+    { wch: 16 }, // Paid
+    { wch: 18 }, // Balance
+    { wch: 18 }, // Status
+    { wch: 18 }  // Payment Status
+  ]
+
+  // ============================================================
+  // ✅ MERGE HEADER CELLS
+  // ============================================================
+  ws['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 9 } }, // Company Name
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 9 } }, // Title
+    { s: { r: 2, c: 0 }, e: { r: 2, c: 9 } }, // Date
+  ]
+
+  // ============================================================
+  // ✅ APPLY STYLES
+  // ============================================================
+  
+  // Helper to get cell
+  const getCell = (row, col) => {
+    const addr = XLSX.utils.encode_cell({ r: row, c: col })
+    return { addr, cell: ws[addr] }
+  }
+
+  // Helper to apply style to cell
+  const styleCell = (row, col, style) => {
+    const { cell } = getCell(row, col)
+    if (cell) {
+      cell.s = style
+    }
+  }
+
+  // ============================================================
+  // ✅ STYLE: Company Name (Row 0)
+  // ============================================================
+  styleCell(0, 0, {
+    font: { bold: true, color: { rgb: primaryColor }, sz: 20 },
+    alignment: { horizontal: 'center', vertical: 'center' }
+  })
+
+  // ============================================================
+  // ✅ STYLE: Title (Row 1)
+  // ============================================================
+  styleCell(1, 0, {
+    font: { bold: true, color: { rgb: accentColor }, sz: 16 },
+    alignment: { horizontal: 'center', vertical: 'center' }
+  })
+
+  // ============================================================
+  // ✅ STYLE: Date (Row 2)
+  // ============================================================
+  styleCell(2, 0, {
+    font: { color: { rgb: '64748b' }, sz: 11 },
+    alignment: { horizontal: 'center', vertical: 'center' }
+  })
+
+  // ============================================================
+  // ✅ STYLE: Headers (Row 4)
+  // ============================================================
+  const headerRow = 4
+  for (let col = 0; col < 10; col++) {
+    styleCell(headerRow, col, {
+      font: { bold: true, color: { rgb: headerText }, sz: 12 },
+      fill: { fgColor: { rgb: headerBg } },
+      alignment: { horizontal: 'center', vertical: 'center' },
+      border: {
+        top: { style: 'medium', color: { rgb: primaryColor } },
+        bottom: { style: 'medium', color: { rgb: primaryColor } },
+        left: { style: 'thin', color: { rgb: borderColor } },
+        right: { style: 'thin', color: { rgb: borderColor } }
+      }
+    })
+  }
+
+  // ============================================================
+  // ✅ STYLE: Data Rows with Alternating Colors
+  // ============================================================
+  const dataStartRow = headerRow + 1
+  const dataEndRow = data.length - 3 // Before footer rows
+
+  for (let row = dataStartRow; row < dataEndRow; row++) {
+    const isEven = (row - dataStartRow) % 2 === 0
+    const bgColor = isEven ? 'ffffff' : lightBlue
+    
+    for (let col = 0; col < 10; col++) {
+      // Determine alignment based on column
+      let alignment = 'left'
+      if (col === 0 || col === 1 || col === 2) alignment = 'left'
+      else if (col === 3) alignment = 'center'
+      else if (col === 4) alignment = 'center'
+      else if (col >= 5 && col <= 7) alignment = 'right'
+      else if (col >= 8) alignment = 'center'
+      
+      // Special styling for status columns
+      let fontColor = '1f2937'
+      if (col === 8) { // Status column
+        const cell = getCell(row, col)
+        if (cell.cell) {
+          const value = cell.cell.v
+          if (value === 'Completed' || value === 'Cleared') {
+            fontColor = '065f46'
+          } else if (value === 'Pending' || value === 'Commitment Pending') {
+            fontColor = '92400e'
+          } else if (value === 'Cancelled' || value === 'Rejected') {
+            fontColor = '991b1b'
+          } else if (value === 'Confirmed') {
+            fontColor = '1e40af'
+          }
+        }
+      }
+      
+      if (col === 9) { // Payment Status column
+        const cell = getCell(row, col)
+        if (cell.cell) {
+          const value = cell.cell.v
+          if (value === 'Fully Paid') {
+            fontColor = '065f46'
+          } else if (value === 'Commitment Paid') {
+            fontColor = '1e40af'
+          } else if (value === 'Pending') {
+            fontColor = '92400e'
+          }
+        }
+      }
+      
+      // Amount columns: highlight positive/negative
+      if (col === 5) { // Total Amount
+        fontColor = '1e3a8a'
+      } else if (col === 6) { // Paid
+        fontColor = '065f46'
+      } else if (col === 7) { // Balance
+        fontColor = '92400e'
+      }
+      
+      styleCell(row, col, {
+        font: { 
+          sz: 11,
+          color: { rgb: fontColor },
+          bold: col >= 5 && col <= 7 // Bold amounts
+        },
+        fill: { fgColor: { rgb: bgColor } },
+        alignment: { horizontal: alignment, vertical: 'center' },
+        border: {
+          top: { style: 'thin', color: { rgb: borderColor } },
+          bottom: { style: 'thin', color: { rgb: borderColor } },
+          left: { style: 'thin', color: { rgb: borderColor } },
+          right: { style: 'thin', color: { rgb: borderColor } }
+        }
+      })
+    }
+  }
+
+  // ============================================================
+  // ✅ STYLE: Generated Details (Footer)
+  // ============================================================
+  const footerStartRow = data.length - 2
+  for (let row = footerStartRow; row < data.length; row++) {
+    const isBold = row === footerStartRow
+    styleCell(row, 0, {
+      font: { 
+        bold: isBold, 
+        color: { rgb: isBold ? '475569' : '94a3b8' },
+        sz: isBold ? 12 : 11
+      },
+      alignment: { horizontal: 'left', vertical: 'center' }
+    })
+  }
+
+  // ============================================================
+  // ✅ ADD WORKSHEET TO WORKBOOK
+  // ============================================================
+  XLSX.utils.book_append_sheet(wb, ws, 'Payments')
+
+  // ============================================================
+  // ✅ GENERATE AND DOWNLOAD EXCEL FILE
+  // ============================================================
+  const wbout = XLSX.write(wb, { 
+    bookType: 'xlsx', 
+    type: 'array',
+    bookSST: false
+  })
+  
+  const blob = new Blob([wbout], { type: 'application/octet-stream' })
   const url = window.URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `payments_${new Date().toISOString().split('T')[0]}.csv`
+  a.download = `payment_report_${new Date().toISOString().split('T')[0]}.xlsx`
+  document.body.appendChild(a)
   a.click()
+  document.body.removeChild(a)
   window.URL.revokeObjectURL(url)
 }
+
+
+
+// ============================================================
+// OTHER METHODS
+// ============================================================
 
 const prevPage = () => {
   if (currentPage.value > 1) currentPage.value--
@@ -475,8 +814,8 @@ const formatDate = (dateStr) => {
 
 const formatPrice = (amount) => {
   return (amount || 0).toLocaleString('en-KE', { 
-    minimumFractionDigits: 0, 
-    maximumFractionDigits: 0 
+    minimumFractionDigits: 2, 
+    maximumFractionDigits: 2 
   })
 }
 
@@ -503,12 +842,20 @@ const formatPaymentStatus = (status) => {
 }
 
 // ============================================================
+// WATCHERS
+// ============================================================
+watch(() => filters.value, () => {
+  applyFilters()
+}, { deep: true })
+
+// ============================================================
 // LIFECYCLE
 // ============================================================
 onMounted(() => {
   loadPayments()
 })
 </script>
+
 
 
 <style scoped>

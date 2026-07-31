@@ -1,6 +1,3 @@
-# backend/service/tour_email_service.py
-
-
 import smtplib
 import os
 from email.mime.text import MIMEText
@@ -26,24 +23,19 @@ class TourEmailService:
         mail_enabled = os.environ.get('MAIL_ENABLED', 'true').lower()
         self.enabled = has_credentials and mail_enabled != 'false'
         
-        if self.enabled:
-            print(f"  TourEmailService: Email ENABLED with SMTP: {self.smtp_server}")
-        else:
-            print(f"⚠️ TourEmailService: Email DISABLED - logging mode")
+        # if self.enabled:
+        #     print(f"  TourEmailService: Email ENABLED with SMTP: {self.smtp_server}")
+        # else:
+        #     print(f"  TourEmailService: Email DISABLED - logging mode")
     
     def _send_email(self, to_email, subject, html_content):
-        """Send email using direct SMTP"""
         
-        print(f"\n{'='*60}")
-        print(f"📧 [EMAIL] Subject: {subject}")
-        print(f"   To: {to_email}")
-        print(f"   From: {self.from_name} <{self.from_email}>")
-        print(f"   Enabled: {self.enabled}")
-        
-        if not self.enabled:
-            print(f"📧 [EMAIL LOG] Email would be sent but is disabled")
-            print(f"{'='*60}\n")
-            return True
+        # print(f"\n{'='*60}")
+        # print(f"📧 [EMAIL] Subject: {subject}")
+        # print(f"   To: {to_email}")
+        # print(f"   From: {self.from_name} <{self.from_email}>")
+        # print(f"   Enabled: {self.enabled}")
+    
         
         try:
             msg = MIMEMultipart('alternative')
@@ -262,7 +254,7 @@ class TourEmailService:
                 current_year=datetime.utcnow().year
             )
         except Exception as e:
-            print(f"❌ Template error: {e}, using fallback HTML")
+            print(f"  Template error: {e}, using fallback HTML")
             html = self._get_booking_cleared_html(booking, package_name, tour_date, commitment_amount, balance_amount)
         
         return self._send_email(booking.customer_email, subject, html)
@@ -287,7 +279,7 @@ class TourEmailService:
         <body>
             <div class="container">
                 <div class="header">
-                    <h1>✅ Booking Cleared!</h1>
+                    <h1>  Booking Cleared!</h1>
                     <p>{package_name} - Fully Confirmed</p>
                 </div>
                 <div class="content">

@@ -127,31 +127,6 @@
 
     <!-- Two Column Layout - Dynamic sections -->
     <div class="two-column">
-      <!-- Recent Activity - Always visible -->
-      <div class="activity-section">
-        <div class="section-header">
-          <h3><i class="fas fa-history"></i> Recent Activity</h3>
-          <router-link to="/admin/dashboard?tab=activities" class="view-all">
-            View All <i class="fas fa-arrow-right"></i>
-          </router-link>
-        </div>
-        <div class="activity-list">
-          <div v-for="activity in recentActivities" :key="activity.id" class="activity-item">
-            <div class="activity-icon" :class="activity.action">
-              <i :class="getActivityIcon(activity.action)"></i>
-            </div>
-            <div class="activity-content">
-              <p class="activity-text">{{ activity.description }}</p>
-              <span class="activity-time">{{ formatTime(activity.created_at) }}</span>
-            </div>
-          </div>
-          <div v-if="recentActivities.length === 0" class="no-activity">
-            <i class="fas fa-inbox"></i>
-            <p>No recent activity</p>
-          </div>
-        </div>
-      </div>
-
       <!-- Upcoming Tours - Only if tours component is available -->
       <div v-if="hasComponent('tours')" class="upcoming-section">
         <div class="section-header">
@@ -170,14 +145,14 @@
               <p class="tour-customer">{{ tour.customer_name }}</p>
               <span class="tour-status" :class="tour.status">
                 <i :class="getStatusIcon(tour.status)"></i>
-                {{ tour.status }}
+                {{ formatStatus(tour.status) }}
               </span>
             </div>
             <div class="tour-people">
               <i class="fas fa-users"></i> {{ tour.people_count || 1 }}
             </div>
           </div>
-          <div v-if="upcomingTours.length === 0" class="no-tours">
+          <div v-if="upcomingTours.length === 0" class="no-data">
             <i class="fas fa-calendar-plus"></i>
             <p>No upcoming tours</p>
           </div>
@@ -209,7 +184,7 @@
               <span><i class="fas fa-users"></i> {{ job.applications_count || 0 }} applicants</span>
             </div>
           </div>
-          <div v-if="recentJobs.length === 0" class="no-jobs">
+          <div v-if="recentJobs.length === 0" class="no-data">
             <i class="fas fa-briefcase"></i>
             <p>No recent jobs</p>
           </div>
@@ -237,9 +212,50 @@
               </span>
             </div>
           </div>
-          <div v-if="recentPartners.length === 0" class="no-partners">
+          <div v-if="recentPartners.length === 0" class="no-data">
             <i class="fas fa-handshake"></i>
             <p>No recent partners</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Partner Links - Only if partner-links component is available -->
+      <div v-if="hasComponent('partner-links')" class="partner-links-section">
+        <div class="section-header">
+          <h3><i class="fas fa-link"></i> Top Referral Links</h3>
+          <router-link to="/admin/dashboard?tab=partner-links" class="view-all">
+            View All <i class="fas fa-arrow-right"></i>
+          </router-link>
+        </div>
+        <div class="partner-links-grid">
+          <div v-for="link in topReferralLinks" :key="link.id" class="link-card">
+            <div class="link-info">
+              <h4>{{ link.name }}</h4>
+              <p class="link-code">
+                <code>{{ link.link_code }}</code>
+                <button @click="copyLinkCode(link.link_code)" class="copy-btn-small" title="Copy code">
+                  <i class="fas fa-copy"></i>
+                </button>
+              </p>
+              <span class="link-campaign" v-if="link.campaign_name">
+                <i class="fas fa-tag"></i> {{ link.campaign_name }}
+              </span>
+            </div>
+            <div class="link-stats">
+              <span><i class="fas fa-mouse-pointer"></i> {{ link.total_clicks || 0 }}</span>
+              <span><i class="fas fa-users"></i> {{ link.unique_clicks || 0 }}</span>
+              <span><i class="fas fa-chart-line"></i> {{ link.conversions || 0 }}</span>
+              <span class="conversion-rate">
+                {{ link.conversion_rate || 0 }}%
+              </span>
+            </div>
+          </div>
+          <div v-if="topReferralLinks.length === 0" class="no-data">
+            <i class="fas fa-link"></i>
+            <p>No referral links yet</p>
+            <router-link to="/admin/dashboard?tab=partner-links" class="btn-link-primary">
+              Create Your First Link
+            </router-link>
           </div>
         </div>
       </div>
@@ -263,7 +279,7 @@
               <p class="product-category">{{ product.category || 'Uncategorized' }}</p>
             </div>
           </div>
-          <div v-if="recentProducts.length === 0" class="no-products">
+          <div v-if="recentProducts.length === 0" class="no-data">
             <i class="fas fa-box-open"></i>
             <p>No recent products</p>
           </div>
@@ -290,7 +306,7 @@
               <span class="blog-status" :class="post.status">{{ post.status }}</span>
             </div>
           </div>
-          <div v-if="recentBlogs.length === 0" class="no-blogs">
+          <div v-if="recentBlogs.length === 0" class="no-data">
             <i class="fas fa-edit"></i>
             <p>No recent blog posts</p>
           </div>
@@ -310,9 +326,9 @@ import { Chart, registerables } from 'chart.js'
 
 Chart.register(...registerables)
 
-// ============================================================
+ 
 // STATE
-// ============================================================
+ 
 
 const user = ref(null)
 const loading = ref(false)
@@ -335,12 +351,12 @@ const stats = ref({
   upcoming_tours: 0
 })
 
-const recentActivities = ref([])
 const upcomingTours = ref([])
 const recentJobs = ref([])
 const recentPartners = ref([])
 const recentProducts = ref([])
 const recentBlogs = ref([])
+const topReferralLinks = ref([])
 
 // Chart data
 const chartData = ref({
@@ -357,9 +373,9 @@ const revenueChart = ref(null)
 let bookingsChartInstance = null
 let revenueChartInstance = null
 
-// ============================================================
+ 
 // COMPUTED
-// ============================================================
+ 
 
 const currentDate = computed(() => {
   const now = new Date()
@@ -414,13 +430,7 @@ const availableStats = computed(() => {
       color: 'teal',
       change: 0
     })
-    statsList.push({
-      label: 'Revenue (KES)',
-      value: stats.value.total_revenue,
-      icon: 'fas fa-money-bill-wave',
-      color: 'emerald',
-      change: 0
-    })
+
     if (stats.value.cleared_revenue > 0) {
       statsList.push({
         label: 'Cleared Revenue',
@@ -463,9 +473,9 @@ const availableStats = computed(() => {
   return statsList
 })
 
-// ============================================================
+ 
 // METHODS
-// ============================================================
+ 
 
 const loadUserComponents = async () => {
   try {
@@ -499,12 +509,16 @@ const loadOverview = async () => {
       upcoming_tours: data.upcoming_tours || 0
     }
     
-    recentActivities.value = data.recent_activities || []
     upcomingTours.value = data.upcoming_tours_list || []
     recentJobs.value = data.recent_jobs || []
     recentPartners.value = data.recent_partners || []
     recentProducts.value = data.recent_products || []
     recentBlogs.value = data.recent_blogs || []
+    
+    // Load top referral links if partner-links component is available
+    if (hasComponent('partner-links')) {
+      await loadTopReferralLinks()
+    }
     
     // Load chart data if tours component is available
     if (hasComponent('tours')) {
@@ -519,6 +533,19 @@ const loadOverview = async () => {
     toast.error('Failed to load dashboard data')
   } finally {
     loading.value = false
+  }
+}
+
+//   New: Load top referral links
+const loadTopReferralLinks = async () => {
+  try {
+    const response = await api.get('/admin/referral/top-links', {
+      params: { limit: 4, sort_by: 'clicks' }
+    })
+    topReferralLinks.value = response.data || []
+  } catch (error) {
+    console.warn('Error loading top referral links:', error)
+    topReferralLinks.value = []
   }
 }
 
@@ -667,20 +694,19 @@ const refreshData = async () => {
   toast.success('Dashboard refreshed')
 }
 
-const getActivityIcon = (action) => {
-  const icons = {
-    'login': 'fas fa-sign-in-alt',
-    'logout': 'fas fa-sign-out-alt',
-    'create': 'fas fa-plus-circle',
-    'update': 'fas fa-edit',
-    'delete': 'fas fa-trash-alt',
-    'approve': 'fas fa-check-circle',
-    'reject': 'fas fa-times-circle',
-    'booking': 'fas fa-calendar-check',
-    'payment': 'fas fa-money-bill-wave',
-    'view': 'fas fa-eye'
-  }
-  return icons[action] || 'fas fa-circle'
+//   Copy link code helper
+const copyLinkCode = (code) => {
+  navigator.clipboard.writeText(code).then(() => {
+    toast.success('Link code copied to clipboard')
+  }).catch(() => {
+    const textArea = document.createElement('textarea')
+    textArea.value = code
+    document.body.appendChild(textArea)
+    textArea.select()
+    document.execCommand('copy')
+    document.body.removeChild(textArea)
+    toast.success('Link code copied to clipboard')
+  })
 }
 
 const getStatusIcon = (status) => {
@@ -696,24 +722,24 @@ const getStatusIcon = (status) => {
   return icons[status] || 'fas fa-circle'
 }
 
+const formatStatus = (status) => {
+  const map = {
+    'pending': 'Pending',
+    'confirmed': 'Confirmed',
+    'commitment_pending': 'Commitment Pending',
+    'cleared': 'Cleared',
+    'completed': 'Completed',
+    'cancelled': 'Cancelled',
+    'rejected': 'Rejected'
+  }
+  return map[status] || status
+}
+
 const formatNumber = (num) => {
   if (!num) return '0'
   if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M'
   if (num >= 1000) return (num / 1000).toFixed(1) + 'K'
   return num.toString()
-}
-
-const formatTime = (dateStr) => {
-  if (!dateStr) return ''
-  const date = new Date(dateStr)
-  const now = new Date()
-  const diff = Math.floor((now - date) / 1000)
-  
-  if (diff < 60) return 'Just now'
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
-  if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`
-  return date.toLocaleDateString('en-KE', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 const formatDate = (dateStr) => {
@@ -744,9 +770,9 @@ const handleImageError = (event) => {
   event.target.src = '/images/placeholder.png'
 }
 
-// ============================================================
+ 
 // LIFECYCLE
-// ============================================================
+ 
 
 onMounted(async () => {
   user.value = authService.getUser()
@@ -756,7 +782,203 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* All your existing styles remain the same */
+
+.partner-links-section {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.partner-links-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.link-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border: 1px solid #f1f5f9;
+  border-radius: 8px;
+  transition: all 0.2s;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.link-card:hover {
+  border-color: #e2e8f0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.link-info {
+  flex: 1;
+  min-width: 180px;
+}
+
+.link-info h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin: 0 0 4px 0;
+}
+
+.link-code {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.link-code code {
+  font-size: 12px;
+  background: #f1f5f9;
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: #475569;
+}
+
+.copy-btn-small {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.copy-btn-small:hover {
+  background: #e2e8f0;
+  color: #1e3a8a;
+}
+
+.link-campaign {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.link-campaign i {
+  color: #94a3b8;
+  margin-right: 4px;
+}
+
+.link-stats {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  color: #64748b;
+  flex-wrap: wrap;
+}
+
+.link-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.conversion-rate {
+  background: #dbeafe;
+  color: #1e40af;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.btn-link-primary {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 8px 16px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.2s;
+}
+
+.btn-link-primary:hover {
+  background: #1d4ed8;
+}
+
+.no-data {
+  text-align: center;
+  padding: 24px 0;
+  color: #94a3b8;
+}
+
+.no-data i {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.no-data p {
+  margin: 0 0 8px 0;
+}
+
+/* Update section headers to be consistent */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.section-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin: 0;
+}
+
+.section-header h3 i {
+  color: #2563eb;
+  margin-right: 8px;
+}
+
+.view-all {
+  color: #2563eb;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.view-all:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+  .partner-links-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .link-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .link-stats {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .link-stats {
+    gap: 8px;
+    font-size: 12px;
+  }
+}
+
 .overview-dashboard {
   padding: 0;
   max-width: 1400px;

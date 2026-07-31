@@ -80,7 +80,7 @@
           </tr>
         </thead>
         <tbody>
-          <!-- ✅ Use 'staff' not 'staffList' -->
+          <!--   Use 'staff' not 'staffList' -->
           <tr v-for="member in staff" :key="member.id">
             <td>{{ member.full_name }}</td>
             <td>{{ member.email }}</td>
@@ -143,7 +143,7 @@ import permissionService from '@/services/permissionService'
 import { toast } from 'vue3-toastify'
 
 // State
-const staff = ref([])  // ✅ Use 'staff' not 'staffList'
+const staff = ref([])  //   Use 'staff' not 'staffList'
 const loading = ref(false)
 const searchQuery = ref('')
 const statusFilter = ref('all')

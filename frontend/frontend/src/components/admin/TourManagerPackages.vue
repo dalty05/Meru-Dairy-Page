@@ -348,9 +348,9 @@
 import { ref, computed, onMounted } from 'vue'
 import axios from 'axios'
 
-// ============================================================
+ 
 // STATE
-// ============================================================
+ 
 const packages = ref([])
 const loading = ref(false)
 const searchQuery = ref('')
@@ -392,9 +392,9 @@ const form = ref({
 const includeInput = ref('')
 const excludeInput = ref('')
 
-// ============================================================
+ 
 // COMPUTED
-// ============================================================
+ 
 const activePackages = computed(() => 
   packages.value.filter(p => p.is_active).length
 )
@@ -433,9 +433,9 @@ const filteredPackages = computed(() => {
   return result
 })
 
-// ============================================================
+ 
 // METHODS
-// ============================================================
+ 
 const loadPackages = async () => {
   loading.value = true
   try {

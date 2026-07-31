@@ -1,4 +1,3 @@
-// frontend/src/services/permissionService.js
 import api from './api'
 import authService from './auth'
 
@@ -14,9 +13,9 @@ class PermissionService {
     this.useDefaults = false
   }
 
-  // ============================================================
-  // ROLE COMPONENT DEFINITIONS - Single Source of Truth
-  // ============================================================
+   
+  // ROLE COMPONENT DEFINITIONS
+   
 
   static ROLE_COMPONENTS = {
     'super_admin': [
@@ -90,53 +89,39 @@ class PermissionService {
     ]
   }
 
-  // ============================================================
-  // COMPONENT METADATA - With Detailed Sections
-  // ============================================================
+   
+  // COMPONENT METADATA
+   
 
   static COMPONENT_METADATA = {
-    //  MAIN SECTION
-    'overview': { label: 'Overview', icon: 'fas fa-home', section: 'Main' },
+    'overview': { label: 'Dashboard', icon: 'fas fa-chart-pie', section: 'Main' },
     'products': { label: 'Products', icon: 'fas fa-box', section: 'Main' },
-    'outlets': { label: 'Outlets', icon: 'fas fa-store', section: 'Main' },
-    'contacts': { label: 'Contacts', icon: 'fas fa-address-book', section: 'Main' },
-    
-    //  CONTENT SECTION
-    'blog': { label: 'Blog', icon: 'fas fa-blog', section: 'Content' },
-    'newsletter': { label: 'Newsletter', icon: 'fas fa-envelope', section: 'Content' },
-    'jobs': { label: 'Jobs', icon: 'fas fa-briefcase', section: 'Content' },
-    
-    //  ANALYTICS SECTION
-    'statistics': { label: 'Statistics', icon: 'fas fa-chart-bar', section: 'Analytics' },
-    'tour-reports': { label: 'Tour Reports', icon: 'fas fa-file-alt', section: 'Analytics' },
-    'partner-analytics': { label: 'Partner Analytics', icon: 'fas fa-chart-line', section: 'Analytics' },
-    
-    //  ADMIN SECTION
-    'users': { label: 'Users', icon: 'fas fa-users', section: 'Admin' },
-    'permissions': { label: 'Permissions', icon: 'fas fa-lock', section: 'Admin' },
-    'roles': { label: 'Roles', icon: 'fas fa-user-tag', section: 'Admin' },
-    'components': { label: 'Components', icon: 'fas fa-cubes', section: 'Admin' },
-    'activities': { label: 'Activities', icon: 'fas fa-activity', section: 'Admin' },
-    
-    //  TOUR SECTION
-    'tours': { label: 'Tour Bookings', icon: 'fas fa-map-marked-alt', section: 'Tour' },
-    'tour-packages': { label: 'Tour Packages', icon: 'fas fa-boxes', section: 'Tour' },
-    'tour-calendar': { label: 'Tour Calendar', icon: 'fas fa-calendar-alt', section: 'Tour' },
-    'tour-payments': { label: 'Tour Payments', icon: 'fas fa-credit-card', section: 'Tour' },
-    'tour-staff': { label: 'Tour Staff', icon: 'fas fa-user-tie', section: 'Tour' },
-    'tour-staff': { label: 'Tour Staff', icon: 'fas fa-user-tie', section: 'Tour' },  
-    
-    //  PARTNERS SECTION
+    'blog': { label: 'Blog Posts', icon: 'fas fa-newspaper', section: 'Main' },
+    'jobs': { label: 'Job Management', icon: 'fas fa-briefcase', section: 'Main' },
+    'outlets': { label: 'Outlet Locations', icon: 'fas fa-store', section: 'Main' },
+    'statistics': { label: 'Statistics', icon: 'fas fa-chart-line', section: 'Main' },
+    'contacts': { label: 'Contact Messages', icon: 'fas fa-envelope', section: 'Main' },
+    'newsletter': { label: 'Newsletter', icon: 'fas fa-mail-bulk', section: 'Main' },
+    'users': { label: 'User Management', icon: 'fas fa-users', section: 'Administration' },
+    'permissions': { label: 'Permissions', icon: 'fas fa-shield-alt', section: 'Administration' },
+    'roles': { label: 'Roles', icon: 'fas fa-user-tag', section: 'Administration' },
+    'components': { label: 'Components', icon: 'fas fa-cubes', section: 'Administration' },
+    'tours': { label: 'Tour Bookings', icon: 'fas fa-calendar-check', section: 'Tour Management' },
+    'tour-packages': { label: 'Tour Packages', icon: 'fas fa-map', section: 'Tour Management' },
+    'tour-calendar': { label: 'Tour Calendar', icon: 'fas fa-calendar-day', section: 'Tour Management' },
+    'tour-payments': { label: 'Tour Payments', icon: 'fas fa-credit-card', section: 'Tour Management' },
+    'tour-reports': { label: 'Tour Reports', icon: 'fas fa-chart-bar', section: 'Tour Management' },
+    'tour-staff': { label: 'Tour Staff', icon: 'fas fa-user-cog', section: 'Tour Management' },
     'partners': { label: 'Partners', icon: 'fas fa-handshake', section: 'Partners' },
     'partner-links': { label: 'Referral Links', icon: 'fas fa-link', section: 'Partners' },
-    
-    //  SETTINGS SECTION
-    'profile': { label: 'Profile', icon: 'fas fa-user-cog', section: 'Settings' },
+    'partner-analytics': { label: 'Partner Analytics', icon: 'fas fa-chart-line', section: 'Partners' },
+    'profile': { label: 'My Profile', icon: 'fas fa-user', section: 'Settings' },
+    'activities': { label: 'Activities', icon: 'fas fa-history', section: 'Settings' },
   }
 
-  // ============================================================
+   
   // COMPONENT PATH MAP
-  // ============================================================
+   
 
   static COMPONENT_PATHS = {
     'overview': '/admin/dashboard',
@@ -164,55 +149,9 @@ class PermissionService {
     'activities': '/admin/activities'
   }
 
-  // ============================================================
-  // COMPONENT ACTION MAP
-  // ============================================================
-
-  static COMPONENT_ACTIONS = {
-    'overview': ['read'],
-    'products': ['create', 'read', 'update', 'delete'],
-    'blog': ['create', 'read', 'update', 'delete'],
-    'jobs': ['create', 'read', 'update', 'delete'],
-    'outlets': ['create', 'read', 'update', 'delete'],
-    'statistics': ['read'],
-    'contacts': ['read', 'update', 'delete'],
-    'newsletter': ['create', 'read', 'update', 'delete'],
-    'users': ['create', 'read', 'update', 'delete'],
-    'permissions': ['read', 'update'],
-    'roles': ['create', 'read', 'update', 'delete'],
-    'components': ['create', 'read', 'update', 'delete'],
-    'tours': ['create', 'read', 'update', 'delete'],
-    'tour-packages': ['create', 'read', 'update', 'delete'],
-    'tour-calendar': ['read', 'update'],
-    'tour-payments': ['read', 'update'],
-    'tour-reports': ['read'],
-    'tour-staff': ['read', 'update'],
-    'bookings': ['create', 'read', 'update', 'delete', 'approve', 'reject'],
-    'tour_settings': ['read', 'update'],
-    'partners': ['create', 'read', 'update', 'delete'],
-    'partner-links': ['create', 'read', 'update', 'delete'],
-    'partner-analytics': ['read'],
-    'profile': ['read', 'update'],
-    'activities': ['read'],
-  }
-
-  // ============================================================
-  // SECTION ORDER - Controls display order in sidebar
-  // ============================================================
-
-  static SECTION_ORDER = [
-    'Main',
-    'Content',
-    'Analytics',
-    'Tour',
-    'Partners',
-    'Admin',
-    'Settings'
-  ]
-
-  // ============================================================
+   
   // INITIALIZATION
-  // ============================================================
+   
 
   async init() {
     if (this.initialized) return this
@@ -229,9 +168,9 @@ class PermissionService {
     return this
   }
 
-  // ============================================================
-  // PERMISSION LOADING
-  // ============================================================
+   
+  // PERMISSION LOADING - FIXED
+   
 
   async loadPermissions() {
     if (!authService.isAuthenticated()) {
@@ -253,38 +192,60 @@ class PermissionService {
         const userRole = user?.role || 'user'
         this.userRole = userRole
         
+        //   Try to load from API
         try {
-          const response = await api.get('/admin/permissions/me')
+          const response = await api.get('admin/permissions/me')
           
           if (response.status === 200 && response.data) {
-            this.permissions = response.data.permissions || {}
+            const data = response.data
             
-            // If components are returned from API, use them
-            if (response.data.components && response.data.components.length > 0) {
-              this.dashboardComponents = response.data.components.map(c => ({
-                key: c.key || c,
-                label: c.label || this.getComponentLabel(c.key || c),
-                icon: c.icon || this.getComponentIcon(c.key || c),
-                section: c.section || this.getComponentSection(c.key || c),
-                path: c.path || this.getComponentPath(c.key || c)
-              }))
-            } else {
-              // Otherwise use role-based components
-              this.dashboardComponents = this.getDashboardComponents()
+            //   Store permissions
+            this.permissions = data.permissions || {}
+            
+            //   IMPORTANT: Parse components from the API response
+            let components = []
+            
+            // Check different response formats
+            if (Array.isArray(data.components)) {
+              components = data.components
+            } else if (Array.isArray(data.data)) {
+              components = data.data
+            } else if (data.components && Array.isArray(data.components.data)) {
+              components = data.components.data
             }
             
+            
+            this.dashboardComponents = components.map(comp => ({
+              key: comp.key || comp.name,
+              label: comp.label || comp.name || 'Unknown',
+              icon: comp.icon || this.getComponentIcon(comp.key || comp.name),
+              section: comp.section || 'Main',
+              path: this.getComponentPath(comp.key || comp.name),
+              order: comp.order || 0
+            }))
+            
+            
+            this.roleName = this.getRoleDisplayName(data.role || userRole)
             this.useDefaults = false
+            this.loaded = true
+            
+            return true
           }
         } catch (apiError) {
           console.warn('Failed to load permissions from API, using defaults:', apiError.message)
           this.useDefaults = true
           this.permissions = {}
-          this.dashboardComponents = this.getDashboardComponents()
         }
         
-        this.roleName = this.getRoleDisplayName(this.userRole)
-        this.loaded = true
+        if (this.useDefaults || !this.dashboardComponents.length) {
+          this.dashboardComponents = this.getDefaultComponentsForRole(userRole)
+          this.roleName = this.getRoleDisplayName(userRole)
+          this.permissions = {}
+          this.loaded = true
+          return true
+        }
         
+        this.loaded = true
         return true
         
       } catch (error) {
@@ -306,28 +267,20 @@ class PermissionService {
     return this.loadingPromise
   }
 
-  // ============================================================
+   
   // COMPONENT RETRIEVAL
-  // ============================================================
+   
 
   getDashboardComponents() {
-    const role = this.userRole || 'user'
-    const roleComponents = PermissionService.ROLE_COMPONENTS[role] || []
-    const metadata = PermissionService.COMPONENT_METADATA
-    const paths = PermissionService.COMPONENT_PATHS
+    // components loaded from API
+    if (this.dashboardComponents && this.dashboardComponents.length > 0) {
+      return this.dashboardComponents
+    }
     
-    const components = roleComponents
-      .filter(key => metadata[key])
-      .map(key => ({
-        key: key,
-        label: metadata[key].label,
-        icon: metadata[key].icon,
-        section: metadata[key].section,
-        path: paths[key] || `/admin/${key}`
-      }))
-    
-    // Sort by section order
-    return this.sortComponentsBySection(components)
+    // Fallback: components based on user's role
+    const user = authService.getUser()
+    const role = user?.role || 'user'
+    return this.getDefaultComponentsForRole(role)
   }
 
   getDefaultComponentsForRole(role) {
@@ -335,7 +288,7 @@ class PermissionService {
     const metadata = PermissionService.COMPONENT_METADATA
     const paths = PermissionService.COMPONENT_PATHS
     
-    const components = roleComponents
+    return roleComponents
       .filter(key => metadata[key])
       .map(key => ({
         key: key,
@@ -344,72 +297,41 @@ class PermissionService {
         section: metadata[key].section,
         path: paths[key] || `/admin/${key}`
       }))
-    
-    return this.sortComponentsBySection(components)
-  }
-
-  getDashboardSections() {
-    const components = this.dashboardComponents
-    const sections = {}
-    
-    components.forEach(comp => {
-      const section = comp.section || 'Main'
-      if (!sections[section]) sections[section] = []
-      sections[section].push(comp)
-    })
-    
-    // Return sections in the defined order
-    const orderedSections = {}
-    PermissionService.SECTION_ORDER.forEach(sectionName => {
-      if (sections[sectionName]) {
-        orderedSections[sectionName] = sections[sectionName]
-      }
-    })
-    
-    // Add any remaining sections not in the order list
-    Object.keys(sections).forEach(sectionName => {
-      if (!orderedSections[sectionName]) {
-        orderedSections[sectionName] = sections[sectionName]
-      }
-    })
-    
-    return orderedSections
-  }
-
-  sortComponentsBySection(components) {
-    const sectionOrder = PermissionService.SECTION_ORDER
-    return components.sort((a, b) => {
-      const indexA = sectionOrder.indexOf(a.section)
-      const indexB = sectionOrder.indexOf(b.section)
-      if (indexA === -1 && indexB === -1) return 0
-      if (indexA === -1) return 1
-      if (indexB === -1) return -1
-      return indexA - indexB
-    })
-  }
-
-  // ============================================================
-  // COMPONENT HELPERS
-  // ============================================================
-
-  getComponentLabel(key) {
-    return PermissionService.COMPONENT_METADATA[key]?.label || key.charAt(0).toUpperCase() + key.slice(1).replace('-', ' ')
-  }
-
-  getComponentIcon(key) {
-    return PermissionService.COMPONENT_METADATA[key]?.icon || 'fas fa-cube'
-  }
-
-  getComponentSection(key) {
-    return PermissionService.COMPONENT_METADATA[key]?.section || 'Main'
   }
 
   getComponentPath(key) {
     return PermissionService.COMPONENT_PATHS[key] || `/admin/${key}`
   }
 
-  getComponentActions(componentKey) {
-    return PermissionService.COMPONENT_ACTIONS[componentKey] || ['read']
+  getComponentIcon(key) {
+    const iconMap = {
+      'overview': 'fas fa-home',
+      'products': 'fas fa-box',
+      'blog': 'fas fa-blog',
+      'jobs': 'fas fa-briefcase',
+      'outlets': 'fas fa-store',
+      'statistics': 'fas fa-chart-bar',
+      'contacts': 'fas fa-address-book',
+      'newsletter': 'fas fa-envelope',
+      'users': 'fas fa-users',
+      'permissions': 'fas fa-lock',
+      'roles': 'fas fa-user-tag',
+      'components': 'fas fa-cubes',
+      'tours': 'fas fa-map-marked-alt',
+      'tour-packages': 'fas fa-boxes',
+      'tour-calendar': 'fas fa-calendar-alt',
+      'tour-payments': 'fas fa-credit-card',
+      'tour-reports': 'fas fa-file-alt',
+      'tour-staff': 'fas fa-user-tie',
+      'bookings': 'fas fa-ticket-alt',
+      'tour_settings': 'fas fa-cog',
+      'partners': 'fas fa-handshake',
+      'partner-links': 'fas fa-link',
+      'partner-analytics': 'fas fa-chart-line',
+      'profile': 'fas fa-user',
+      'activities': 'fas fa-activity'
+    }
+    return iconMap[key] || 'fas fa-puzzle-piece'
   }
 
   getRoleDisplayName(role) {
@@ -425,9 +347,8 @@ class PermissionService {
     return names[role] || role.charAt(0).toUpperCase() + role.slice(1).replace('_', ' ')
   }
 
-  // ============================================================
-  // PERMISSION CHECKS
-  // ============================================================
+   
+   
 
   can(resource, action = 'read') {
     if (!authService.isAuthenticated()) {
@@ -445,15 +366,31 @@ class PermissionService {
       return this.permissions[resource][action] === true
     }
     
-    const allowedActions = this.getComponentActions(resource)
-    return allowedActions.includes(action)
+    return true
   }
 
   canView(resource) {
     return this.can(resource, 'read')
   }
 
-  canCreate(resource) {
+  canViewComponent(componentKey) {
+    if (this.userRole === 'super_admin') {
+      return true
+    }
+    return this.dashboardComponents.some(c => c.key === componentKey)
+  }
+
+    canCreate(resource) {
+    return this.can(resource, 'create')
+  }
+
+  canUpdate(resource) {
+    return this.can(resource, 'update')
+  }
+
+  canDelete(resource) {
+    return this.can(resource, 'delete')
+  }  canCreate(resource) {
     return this.can(resource, 'create')
   }
 
@@ -465,16 +402,25 @@ class PermissionService {
     return this.can(resource, 'delete')
   }
 
-  canViewComponent(componentKey) {
-    if (this.userRole === 'super_admin') {
-      return true
-    }
-    return this.dashboardComponents.some(c => c.key === componentKey)
+
+
+    canCreate(resource) {
+    return this.can(resource, 'create')
   }
 
-  // ============================================================
+  canUpdate(resource) {
+    return this.can(resource, 'update')
+  }
+
+  canDelete(resource) {
+    return this.can(resource, 'delete')
+  }
+
+
+
+   
   // GETTERS
-  // ============================================================
+   
 
   getUserRole() {
     return this.userRole
@@ -492,9 +438,9 @@ class PermissionService {
     return this.loaded
   }
 
-  // ============================================================
+   
   // UTILITY HELPERS
-  // ============================================================
+   
 
   canViewProducts() { return this.canView('products') }
   canViewBlog() { return this.canView('blog') }
@@ -513,9 +459,9 @@ class PermissionService {
   canViewActivities() { return this.canView('activities') }
   canViewProfile() { return this.canView('profile') }
 
-  // ============================================================
+   
   // CLEAR / RESET
-  // ============================================================
+   
 
   clear() {
     this.permissions = null

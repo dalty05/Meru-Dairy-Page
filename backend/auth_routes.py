@@ -6,6 +6,10 @@ from datetime import datetime, timedelta
 import re
 from functools import wraps
 from services.activity_logger import log_activity
+from session_middleware import SESSION_TIMEOUT
+import time
+
+
 
 auth_bp = Blueprint('auth', __name__)
 email_service = EmailService()
@@ -73,9 +77,37 @@ def role_required(*roles):
         return decorated_function
     return decorator
 
-# ============================================================
-# PUBLIC ROUTES
-# ============================================================
+
+
+# SESSION ROUTES
+
+@auth_bp.route('/auth/session-status', methods=['GET'])
+def session_status():
+    """
+    Get current session status including remaining time.
+    Used by client for auto-logout countdown.
+    """
+    from session_middleware import get_session_status
+    status = get_session_status()
+    return jsonify(status), 200
+
+@auth_bp.route('/auth/extend-session', methods=['POST'])
+@login_required
+def extend_session():
+    """
+    Extend the session by updating last activity.
+    Called when user is active to prevent logout.
+    """
+    session['last_activity'] = time.time()
+    return jsonify({
+        'message': 'Session extended',
+        'remaining': SESSION_TIMEOUT
+    }), 200
+
+
+
+ 
+# PUBLIC ROUTES 
 
 
 @auth_bp.route('/auth/check-session', methods=['GET'])
@@ -230,11 +262,11 @@ def login_step1():
     except Exception as e:
         print(f"  Failed to send OTP email: {e}")
 
-    print(f"\n{'='*50}")
-    print(f"🔐 OTP LOGIN CODE FOR {email}")
-    print(f"📱 CODE: {otp_code}")
-    print(f"⏰ Valid for 10 minutes")
-    print(f"{'='*50}\n")
+    # print(f"\n{'='*50}")
+    # print(f"🔐 OTP LOGIN CODE FOR {email}")
+    # print(f"📱 CODE: {otp_code}")
+    # print(f"⏰ Valid for 10 minutes")
+    # print(f"{'='*50}\n")
     
     # Store email in session for step 2
     session['login_email'] = email
@@ -359,10 +391,8 @@ def logout():
     """Logout user"""
     logout_user()
     return jsonify({'message': 'Logged out successfully'}), 200
-
-# ============================================================
-# SUPER ADMIN ONLY ROUTES
-# ============================================================
+ 
+# SUPER ADMIN ONLY ROUTES 
 
 @auth_bp.route('/admin/users', methods=['GET'])
 @login_required
@@ -587,10 +617,8 @@ def delete_user(user_id):
     db.session.commit()
     
     return jsonify({'message': 'User deleted successfully'}), 200
-
-# ============================================================
-# SELF-SERVICE ROUTES
-# ============================================================
+ 
+# SELF-SERVICE ROUTES 
 
 @auth_bp.route('/admin/profile', methods=['GET'])
 @login_required

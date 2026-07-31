@@ -11,10 +11,9 @@ from werkzeug.utils import secure_filename
 
 
 public_bp = Blueprint('public', __name__, url_prefix='/api')
-email_service = EmailService()
-# ============================================================
-# PRODUCTS
-# ============================================================
+email_service = EmailService() 
+
+# PRODUCTS 
 
 @public_bp.route('/products', methods=['GET'])
 def get_products():
@@ -150,10 +149,8 @@ def get_product_categories():
         return jsonify(['All'] + categories)
     except Exception as e:
         return jsonify(['All', 'Fresh Milk', 'Yoghurt', 'Lala', 'Ghee']), 200
-
-# ============================================================
-# BLOG
-# ============================================================
+ 
+# BLOG 
 
 @public_bp.route('/blog', methods=['GET'])
 def get_blog_posts():
@@ -214,10 +211,8 @@ def get_blog_post(slug):
         })
     except Exception as e:
         return jsonify({'error': 'Post not found'}), 404
-
-# ============================================================
-# JOBS
-# ============================================================
+ 
+# JOBS 
 
 ALLOWED_EXTENSIONS = {'pdf', 'doc', 'docx'}
 
@@ -382,10 +377,8 @@ def get_job_categories():
         return jsonify([{'id': c.id, 'name': c.name, 'slug': c.slug, 'icon': c.icon} for c in categories]), 200
     except Exception as e:
         return jsonify([]), 200
-
-# ============================================================
-# OUTLETS
-# ============================================================
+ 
+# OUTLETS 
 
 @public_bp.route('/outlets', methods=['GET'])
 def get_outlets():
@@ -484,9 +477,10 @@ def get_tour_packages():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+
 @public_bp.route('/tour/availability', methods=['GET'])
 def check_tour_availability():
-    """Check if a date is available for booking"""
+    """Check if a date is available for booking (public)"""
     try:
         package_id = request.args.get('package_id', type=int)
         date_str = request.args.get('date')
@@ -496,6 +490,7 @@ def check_tour_availability():
         
         target_date = datetime.strptime(date_str, '%Y-%m-%d').date()
         
+        # Check if date is blocked
         availability = TourAvailability.query.filter_by(
             package_id=package_id,
             date=target_date
@@ -515,6 +510,7 @@ def check_tour_availability():
                 'block_reason': None,
                 'is_available': True
             }), 200
+            
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
@@ -575,14 +571,14 @@ def create_tour_booking():
         db.session.add(booking)
         db.session.commit()
         
-        # ✅ Send booking received email to customer
+        #   Send booking received email to customer
         try:
             from services.tour_email_service import TourEmailService
             email_service = TourEmailService()
             email_service.send_booking_received(booking)
-            print(f"✅ Booking received email sent to {booking.customer_email} for booking {booking.reference}")
+            print(f"  Booking received email sent to {booking.customer_email} for booking {booking.reference}")
         except Exception as e:
-            print(f"❌ Failed to send booking received email: {e}")
+            print(f"  Failed to send booking received email: {e}")
             # Don't fail the booking if email fails - just log it
         
         return jsonify({
@@ -594,7 +590,7 @@ def create_tour_booking():
         
     except Exception as e:
         db.session.rollback()
-        print(f"❌ Error creating tour booking: {e}")
+        print(f"  Error creating tour booking: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({'error': str(e)}), 500
@@ -738,7 +734,7 @@ def redirect_referral(code):
         return response
         
     except Exception as e:
-        print(f"❌ Error in referral redirect: {e}")
+        print(f"  Error in referral redirect: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({'error': str(e)}), 500

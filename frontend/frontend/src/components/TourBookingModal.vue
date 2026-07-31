@@ -1,4 +1,3 @@
-
 <template>
   <div v-if="isOpen" class="tour-modal-overlay" @click.self="closeModal">
     <div class="tour-modal">
@@ -93,17 +92,23 @@
             <div class="calendar-container">
               <!-- Month Navigation -->
               <div class="calendar-nav">
-                <button @click="prevMonth" class="nav-btn">
+                <button @click="prevMonth" class="nav-btn" :disabled="loadingAvailability">
                   <i class="fas fa-chevron-left"></i>
                 </button>
                 <span class="month-label">{{ currentMonthLabel }}</span>
-                <button @click="nextMonth" class="nav-btn">
+                <button @click="nextMonth" class="nav-btn" :disabled="loadingAvailability">
                   <i class="fas fa-chevron-right"></i>
                 </button>
               </div>
 
+              <!-- Loading Indicator -->
+              <div v-if="loadingAvailability" class="availability-loading">
+                <div class="spinner"></div>
+                <span>Loading availability...</span>
+              </div>
+
               <!-- Calendar Grid -->
-              <div class="calendar-grid">
+              <div class="calendar-grid" v-else>
                 <div class="calendar-header">
                   <span v-for="day in weekDays" :key="day" class="day-header">{{ day }}</span>
                 </div>
@@ -115,16 +120,34 @@
                     :class="{
                       'other-month': date && !date.isCurrentMonth,
                       'available': date && date.isAvailable && date.isCurrentMonth,
-                      'unavailable': date && !date.isAvailable && date.isCurrentMonth,
+                      'unavailable': date && (!date.isAvailable || date.isBlocked) && date.isCurrentMonth,
                       'selected': date && date.isSelected,
-                      'today': date && date.isToday
+                      'today': date && date.isToday,
+                      'loading': date && date.isLoading
                     }"
                     @click="date && date.isCurrentMonth && date.isAvailable ? selectDate(date) : null"
                   >
                     <span class="day-number">{{ date ? date.day : '' }}</span>
-                    <span v-if="date && date.isAvailable && date.isCurrentMonth" class="availability-dot"></span>
+                    <span v-if="date && date.isAvailable && date.isCurrentMonth" class="availability-dot available"></span>
+                    <span v-if="date && date.isBlocked && date.isCurrentMonth" class="availability-dot blocked"></span>
                   </div>
                 </div>
+              </div>
+
+              <!-- Legend -->
+              <div class="calendar-legend">
+                <span class="legend-item">
+                  <span class="legend-dot available"></span> Available
+                </span>
+                <span class="legend-item">
+                  <span class="legend-dot unavailable"></span> Unavailable
+                </span>
+                <span class="legend-item">
+                  <span class="legend-dot today"></span> Today
+                </span>
+                <span class="legend-item">
+                  <span class="legend-dot selected"></span> Selected
+                </span>
               </div>
             </div>
           </div>
@@ -342,7 +365,7 @@
 
 <script>
 import axios from 'axios'
-import { format, isSameDay, isToday } from 'date-fns'
+import { format, isSameDay, isToday, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns'
 
 export default {
   name: 'TourBookingModal',
@@ -372,6 +395,7 @@ export default {
       currentDate: new Date(),
       selectedDate: null,
       availabilityCache: {},
+      loadingAvailability: false,
       
       // Booking Form
       bookingForm: {
@@ -416,7 +440,11 @@ export default {
         const day = daysInPrevMonth - i
         const date = new Date(year, month - 1, day)
         const dateKey = format(date, 'yyyy-MM-dd')
-        const cacheData = this.availabilityCache[dateKey] || { is_available: true, is_blocked: false }
+        const cacheData = this.availabilityCache[dateKey] || { 
+          is_available: false, 
+          is_blocked: false,
+          isLoading: false
+        }
         
         days.push({
           day: day,
@@ -425,7 +453,8 @@ export default {
           isToday: false,
           isAvailable: false,
           isSelected: false,
-          isBlocked: false
+          isBlocked: false,
+          isLoading: false
         })
       }
       
@@ -433,7 +462,11 @@ export default {
       for (let i = 1; i <= daysInMonth; i++) {
         const date = new Date(year, month, i)
         const dateKey = format(date, 'yyyy-MM-dd')
-        const cacheData = this.availabilityCache[dateKey] || { is_available: true, is_blocked: false }
+        const cacheData = this.availabilityCache[dateKey] || { 
+          is_available: true, 
+          is_blocked: false,
+          isLoading: true
+        }
         const isTodayDate = isToday(date)
         const isSelectedDate = this.selectedDate && isSameDay(date, this.selectedDate)
         
@@ -444,7 +477,8 @@ export default {
           isToday: isTodayDate,
           isAvailable: cacheData.is_available !== false && !cacheData.is_blocked,
           isSelected: isSelectedDate,
-          isBlocked: cacheData.is_blocked || false
+          isBlocked: cacheData.is_blocked || false,
+          isLoading: cacheData.isLoading || false
         })
       }
       
@@ -460,7 +494,8 @@ export default {
           isToday: false,
           isAvailable: false,
           isSelected: false,
-          isBlocked: false
+          isBlocked: false,
+          isLoading: false
         })
       }
       
@@ -507,7 +542,6 @@ export default {
         if (this.packages.length > 0) {
           this.selectedPackage = this.packages[0].id
           this.selectedPackageData = this.packages[0]
-          //   Wait for calendar to render before loading availability
           await this.$nextTick()
           await this.loadMonthAvailability()
         }
@@ -550,11 +584,69 @@ export default {
         }
       ]
     },
+    async loadMonthAvailability() {
+      if (!this.selectedPackage) return
+      
+      this.loadingAvailability = true
+      
+      try {
+        const year = this.currentDate.getFullYear()
+        const month = this.currentDate.getMonth()
+        const monthStart = startOfMonth(new Date(year, month, 1))
+        const monthEnd = endOfMonth(new Date(year, month, 1))
+        const dateRange = eachDayOfInterval({ start: monthStart, end: monthEnd })
+        
+        // ✅ Fetch availability for all dates in the month in parallel
+        const promises = dateRange.map(date => {
+          const dateStr = format(date, 'yyyy-MM-dd')
+          return axios.get('/api/tour/availability', {
+            params: {
+              package_id: this.selectedPackage,
+              date: dateStr
+            }
+          }).then(res => ({
+            date: dateStr,
+            data: res.data
+          })).catch(() => ({
+            date: dateStr,
+            data: { is_available: true, is_blocked: false }
+          }))
+        })
+        
+        const results = await Promise.all(promises)
+        
+        results.forEach(({ date, data }) => {
+          this.availabilityCache[date] = {
+            is_available: data.is_available !== false && !data.is_blocked,
+            is_blocked: data.is_blocked || false,
+            isLoading: false
+          }
+        })
+        
+        this.$forceUpdate()
+        
+      } catch (error) {
+        console.error('Error loading availability:', error)
+      } finally {
+        this.loadingAvailability = false
+      }
+    },
     async fetchAvailability(date) {
       if (!date) return
       
       const dateKey = format(date, 'yyyy-MM-dd')
-      if (this.availabilityCache[dateKey]) return
+      
+      // Don't refetch if already cached and not loading
+      if (this.availabilityCache[dateKey] && !this.availabilityCache[dateKey].isLoading) {
+        return
+      }
+      
+      // Set loading state
+      this.availabilityCache[dateKey] = { 
+        is_available: false, 
+        is_blocked: false, 
+        isLoading: true 
+      }
       
       try {
         const response = await axios.get('/api/tour/availability', {
@@ -563,29 +655,19 @@ export default {
             date: dateKey
           }
         })
-        this.availabilityCache[dateKey] = response.data
+        
+        this.availabilityCache[dateKey] = {
+          is_available: response.data.is_available !== false && !response.data.is_blocked,
+          is_blocked: response.data.is_blocked || false,
+          isLoading: false
+        }
+        
         this.$forceUpdate()
       } catch (error) {
-        this.availabilityCache[dateKey] = { is_available: true, is_blocked: false }
-      }
-    },
-    async loadMonthAvailability() {
-      //   Check if selectedPackage exists
-      if (!this.selectedPackage) return
-      
-      //   Ensure calendarDays is available
-      const days = this.calendarDays || []
-      if (days.length === 0) {
-        // Try again after a short delay
-        await new Promise(resolve => setTimeout(resolve, 100))
-        return this.loadMonthAvailability()
-      }
-      
-      const currentMonthDays = days.filter(d => d && d.isCurrentMonth)
-      
-      for (const day of currentMonthDays) {
-        if (day && day.date) {
-          await this.fetchAvailability(day.date)
+        this.availabilityCache[dateKey] = { 
+          is_available: true, 
+          is_blocked: false, 
+          isLoading: false 
         }
       }
     },
@@ -746,23 +828,18 @@ export default {
 }
 </script>
 
-
-
-
 <style scoped>
+/* ========== OVERLAY ========== */
 .tour-modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
+  inset: 0;
+  background: rgba(15, 23, 42, 0.75);
   backdrop-filter: blur(8px);
-  z-index: 10000;
   display: flex;
-  align-items: center;
   justify-content: center;
+  align-items: center;
   padding: 20px;
+  z-index: 9999;
   animation: fadeIn 0.3s ease;
 }
 
@@ -771,121 +848,139 @@ export default {
   to { opacity: 1; }
 }
 
+/* ========== MODAL ========== */
 .tour-modal {
   background: white;
   border-radius: 24px;
-  max-width: 900px;
+  max-width: 800px;
   width: 100%;
-  max-height: 90vh;
+  max-height: 95vh;
   overflow-y: auto;
+  padding: 2rem;
   position: relative;
-  padding: 40px;
   animation: slideUp 0.3s ease;
 }
 
 @keyframes slideUp {
-  from { transform: translateY(30px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tour-modal::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tour-modal::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 3px;
+}
+
+.tour-modal::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
 }
 
 .modal-close {
   position: absolute;
   top: 16px;
-  right: 20px;
-  background: #f3f4f6;
-  border: none;
+  right: 16px;
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  font-size: 20px;
+  border: none;
+  background: rgba(0, 0, 0, 0.05);
+  color: #64748b;
+  font-size: 1.2rem;
   cursor: pointer;
   transition: all 0.3s;
-  color: #4b5563;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .modal-close:hover {
-  background: #e5e7eb;
-  transform: rotate(90deg);
+  background: rgba(0, 0, 0, 0.1);
+  color: #1a1a2e;
 }
 
-/* Modal Header */
+/* ========== HEADER ========== */
 .modal-header {
   text-align: center;
-  margin-bottom: 30px;
+  margin-bottom: 2rem;
 }
 
 .header-icon {
-  width: 70px;
-  height: 70px;
-  background: #fef3c7;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 16px;
-}
-
-.header-icon i {
-  font-size: 32px;
-  color: #f59e0b;
+  margin: 0 auto 1rem;
+  color: white;
+  font-size: 1.8rem;
 }
 
 .modal-header h2 {
-  color: #1f2937;
-  font-size: 28px;
-  margin: 0 0 8px;
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin: 0 0 0.25rem;
 }
 
 .modal-header p {
-  color: #6b7280;
-  font-size: 16px;
+  color: #64748b;
   margin: 0;
+  font-size: 1rem;
 }
 
-/* Step Indicator */
+/* ========== STEP INDICATOR ========== */
 .step-indicator {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 30px;
-  padding: 0 20px;
+  margin-bottom: 2rem;
+  padding: 0 1rem;
   position: relative;
 }
 
 .step-indicator::before {
   content: '';
   position: absolute;
-  top: 50%;
+  top: 16px;
   left: 40px;
   right: 40px;
   height: 2px;
-  background: #e5e7eb;
-  transform: translateY(-50%);
+  background: #e2e8f0;
+  z-index: 0;
 }
 
 .step {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 0.5rem;
   z-index: 1;
-  cursor: pointer;
 }
 
 .step-number {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: #e5e7eb;
-  color: #6b7280;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: #e2e8f0;
+  color: #94a3b8;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 0.9rem;
   transition: all 0.3s;
 }
 
@@ -901,69 +996,72 @@ export default {
 }
 
 .step-label {
-  font-size: 12px;
-  color: #6b7280;
+  font-size: 0.75rem;
+  color: #94a3b8;
   font-weight: 500;
 }
 
 .step.active .step-label {
-  color: #f59e0b;
+  color: #1a1a2e;
 }
 
-.step.completed .step-label {
-  color: #10b981;
-}
-
-/* Step Content */
-.step-content {
-  min-height: 400px;
-}
-
+/* ========== STEP PANELS ========== */
 .step-panel {
-  animation: fadeIn 0.3s ease;
+  animation: fadeSlide 0.3s ease;
+}
+
+@keyframes fadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .step-panel h3 {
-  color: #1f2937;
-  font-size: 20px;
-  margin: 0 0 8px;
+  font-size: 1.3rem;
+  color: #1a1a2e;
+  margin: 0 0 0.25rem;
 }
 
 .step-description {
-  color: #6b7280;
-  margin: 0 0 24px;
+  color: #64748b;
+  margin: 0 0 1.5rem;
 }
 
-/* Package Grid */
+/* ========== PACKAGE GRID ========== */
 .package-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 20px;
-  margin-bottom: 24px;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 
 .package-card {
-  background: #f9fafb;
-  border: 2px solid #e5e7eb;
-  border-radius: 16px;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
   transition: all 0.3s;
 }
 
 .package-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  border-color: #f59e0b;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .package-card.selected {
   border-color: #f59e0b;
-  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.1);
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.15);
 }
 
 .package-image {
   position: relative;
-  height: 140px;
+  height: 120px;
   overflow: hidden;
 }
 
@@ -977,112 +1075,110 @@ export default {
   position: absolute;
   top: 8px;
   right: 8px;
-  background: #f59e0b;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
   color: white;
-  padding: 4px 12px;
+  padding: 2px 10px;
   border-radius: 12px;
-  font-size: 12px;
+  font-size: 0.65rem;
   font-weight: 600;
 }
 
 .package-info {
-  padding: 16px;
+  padding: 0.75rem 1rem;
 }
 
 .package-info h4 {
-  color: #1f2937;
-  margin: 0 0 6px;
-  font-size: 16px;
+  font-size: 1rem;
+  color: #1a1a2e;
+  margin: 0 0 0.25rem;
 }
 
 .package-description {
-  color: #6b7280;
-  font-size: 14px;
-  margin: 0 0 12px;
-  line-height: 1.4;
+  font-size: 0.85rem;
+  color: #64748b;
+  margin: 0 0 0.5rem;
 }
 
 .package-details {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  font-size: 14px;
-  margin-bottom: 10px;
+  font-size: 0.8rem;
+  color: #64748b;
 }
 
-.duration {
-  color: #6b7280;
-}
-
-.price {
-  font-weight: 600;
+.package-details .price {
   color: #f59e0b;
+  font-weight: 600;
 }
 
 .package-includes {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
 }
 
 .include-tag {
-  font-size: 12px;
-  color: #6b7280;
-  background: #f3f4f6;
+  font-size: 0.65rem;
+  background: #f1f5f9;
   padding: 2px 8px;
   border-radius: 12px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  color: #475569;
 }
 
 .include-tag i {
   color: #10b981;
-  font-size: 10px;
+  margin-right: 2px;
 }
 
 .include-tag.more {
-  background: #e5e7eb;
+  background: #fef3c7;
+  color: #92400e;
 }
 
-/* Calendar */
+/* ========== CALENDAR ========== */
 .calendar-container {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
-  padding: 20px;
-  margin-bottom: 20px;
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 1rem;
 }
 
 .calendar-nav {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: 1rem;
 }
 
 .nav-btn {
-  background: #f3f4f6;
+  background: none;
   border: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  color: #64748b;
   cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
   transition: all 0.3s;
 }
 
-.nav-btn:hover {
-  background: #e5e7eb;
+.nav-btn:hover:not(:disabled) {
+  background: #e2e8f0;
+  color: #1a1a2e;
+}
+
+.nav-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .month-label {
   font-weight: 600;
-  color: #1f2937;
-  font-size: 16px;
+  color: #1a1a2e;
+  font-size: 1.1rem;
 }
 
 .calendar-grid {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 4px;
 }
 
@@ -1090,15 +1186,14 @@ export default {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 4px;
-  margin-bottom: 8px;
+  text-align: center;
 }
 
 .day-header {
-  text-align: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: #6b7280;
-  padding: 4px;
+  color: #94a3b8;
+  padding: 4px 0;
 }
 
 .calendar-body {
@@ -1114,32 +1209,24 @@ export default {
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  cursor: pointer;
+  cursor: default;
+  font-size: 0.85rem;
+  color: #94a3b8;
   transition: all 0.2s;
   position: relative;
-  padding: 4px;
-  background: #f9fafb;
-}
-
-.calendar-day:hover {
-  background: #f3f4f6;
-}
-
-.calendar-day.other-month {
-  opacity: 0.3;
-  cursor: default;
 }
 
 .calendar-day.available {
-  background: #f0fdf4;
+  cursor: pointer;
+  color: #1a1a2e;
 }
 
 .calendar-day.available:hover {
-  background: #d1fae5;
+  background: #dbeafe;
 }
 
 .calendar-day.unavailable {
-  background: #fef2f2;
+  color: #94a3b8;
   cursor: not-allowed;
   opacity: 0.5;
 }
@@ -1149,92 +1236,105 @@ export default {
   color: white;
 }
 
-.calendar-day.selected .day-number {
-  color: white;
+.calendar-day.selected:hover {
+  background: #d97706;
 }
 
 .calendar-day.today {
   border: 2px solid #f59e0b;
 }
 
-.day-number {
-  font-size: 14px;
-  font-weight: 500;
-  color: #1f2937;
+.calendar-day.other-month {
+  opacity: 0.3;
 }
 
 .availability-dot {
   width: 6px;
   height: 6px;
-  background: #10b981;
   border-radius: 50%;
-  position: absolute;
-  bottom: 4px;
+  margin-top: 2px;
 }
 
-.spots-available {
-  font-size: 8px;
-  color: #6b7280;
-  position: absolute;
-  bottom: 2px;
+.availability-dot.available {
+  background: #10b981;
 }
 
-/* Time Slots */
-.time-selection {
-  background: #f9fafb;
-  border-radius: 16px;
-  padding: 20px;
+.availability-dot.blocked {
+  background: #ef4444;
 }
 
-.time-selection h4 {
-  color: #1f2937;
-  margin: 0 0 12px;
-}
-
-.time-slots {
+.calendar-legend {
   display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1rem;
   flex-wrap: wrap;
-  gap: 10px;
 }
 
-.time-slot {
-  padding: 10px 20px;
-  border: 2px solid #e5e7eb;
-  border-radius: 12px;
-  background: white;
-  cursor: pointer;
-  transition: all 0.3s;
+.legend-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: #64748b;
 }
 
-.time-slot:hover {
-  border-color: #f59e0b;
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
-.time-slot.selected {
-  border-color: #f59e0b;
-  background: #fef3c7;
+.legend-dot.available {
+  background: #10b981;
 }
 
-/* Form */
+.legend-dot.unavailable {
+  background: #e2e8f0;
+}
+
+.legend-dot.today {
+  border: 2px solid #f59e0b;
+}
+
+.legend-dot.selected {
+  background: #f59e0b;
+}
+
+.availability-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 0;
+  gap: 1rem;
+}
+
+.availability-loading .spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #e2e8f0;
+  border-top-color: #f59e0b;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ========== FORM ========== */
 .booking-form {
-  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  gap: 1rem;
 }
 
 .form-group.full-width {
@@ -1242,264 +1342,198 @@ export default {
 }
 
 .form-group label {
-  font-weight: 500;
-  color: #374151;
-  font-size: 14px;
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 0.25rem;
 }
 
 .form-group input,
-.form-group textarea {
-  padding: 10px 14px;
-  border: 1px solid #d1d5db;
+.form-group textarea,
+.form-group select {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 0.9rem;
   transition: border-color 0.3s;
 }
 
 .form-group input:focus,
-.form-group textarea:focus {
+.form-group textarea:focus,
+.form-group select:focus {
   outline: none;
   border-color: #f59e0b;
   box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
 }
 
 .input-hint {
-  font-size: 12px;
-  color: #6b7280;
+  display: block;
+  font-size: 0.7rem;
+  color: #94a3b8;
+  margin-top: 0.25rem;
 }
 
-/* Price Preview */
+/* ========== PRICE PREVIEW ========== */
 .price-preview {
-  background: #f9fafb;
-  border-radius: 16px;
-  padding: 20px;
-  margin: 20px 0;
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 1rem;
 }
 
 .price-preview h4 {
-  color: #1f2937;
-  margin: 0 0 16px;
+  font-size: 0.9rem;
+  color: #1a1a2e;
+  margin: 0 0 0.5rem;
 }
 
 .price-details {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 
 .price-row {
   display: flex;
   justify-content: space-between;
-  font-size: 14px;
-  color: #6b7280;
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.price-row.total {
+  font-weight: 700;
+  color: #1a1a2e;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 0.5rem;
+  margin-top: 0.25rem;
 }
 
 .price-row.discount {
   color: #10b981;
 }
 
-.price-row.total {
-  font-weight: 700;
-  color: #1f2937;
-  font-size: 18px;
-  padding-top: 8px;
-  border-top: 1px solid #e5e7eb;
-}
-
-.price-row.commitment {
-  color: #f59e0b;
-  font-weight: 600;
-}
-
-.price-row.balance {
-  color: #6b7280;
-  font-weight: 500;
-}
-
 .discount-amount {
   color: #10b981;
 }
 
+.price-row.commitment {
+  color: #f59e0b;
+}
+
+.price-row.balance {
+  color: #64748b;
+}
+
 .price-note {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 12px;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: #64748b;
   background: #fef3c7;
+  padding: 0.5rem 0.75rem;
   border-radius: 8px;
-  font-size: 13px;
-  color: #92400e;
 }
 
 .price-note i {
+  color: #f59e0b;
   margin-top: 2px;
 }
 
-/* Step Actions */
-.step-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 24px;
-  gap: 12px;
-}
-
-.btn-back {
-  padding: 10px 24px;
-  background: #f3f4f6;
-  border: none;
-  border-radius: 12px;
-  cursor: pointer;
-  font-weight: 500;
-  color: #4b5563;
-  transition: all 0.3s;
-}
-
-.btn-back:hover {
-  background: #e5e7eb;
-}
-
-.btn-next {
-  padding: 10px 32px;
-  background: #f59e0b;
-  border: none;
-  border-radius: 12px;
-  cursor: pointer;
-  font-weight: 600;
-  color: white;
-  transition: all 0.3s;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.btn-next:hover:not(:disabled) {
-  background: #d97706;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
-}
-
-.btn-next:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-submit {
-  padding: 12px 40px;
-  background: #10b981;
-  border: none;
-  border-radius: 12px;
-  cursor: pointer;
-  font-weight: 600;
-  color: white;
-  transition: all 0.3s;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.btn-submit:hover:not(:disabled) {
-  background: #059669;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
-}
-
-.btn-submit:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Success Panel */
+/* ========== SUCCESS ========== */
 .success-panel {
   text-align: center;
 }
 
 .success-animation {
-  width: 80px;
-  height: 80px;
-  background: #d1fae5;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 20px;
+  font-size: 4rem;
+  color: #10b981;
+  margin-bottom: 1rem;
+  animation: popIn 0.6s ease;
 }
 
-.success-animation i {
-  font-size: 40px;
-  color: #10b981;
+@keyframes popIn {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.success-message {
+  color: #64748b;
+  margin-bottom: 1.5rem;
 }
 
 .booking-reference {
-  background: #f3f4f6;
+  background: #f8fafc;
   border-radius: 12px;
-  padding: 16px;
-  margin: 20px 0;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
 }
 
 .ref-label {
-  font-size: 14px;
-  color: #6b7280;
+  font-size: 0.75rem;
+  color: #94a3b8;
+  display: block;
 }
 
 .ref-number {
-  font-size: 20px;
+  font-size: 1.5rem;
   font-weight: 700;
-  color: #1f2937;
-  display: block;
-  margin-top: 4px;
+  color: #1a1a2e;
+  font-family: monospace;
 }
 
 .booking-summary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
-  margin: 20px 0;
-  text-align: left;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 
 .summary-item {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px;
-  background: #f9fafb;
-  border-radius: 12px;
+  align-items: center;
+  gap: 0.75rem;
+  background: #f8fafc;
+  padding: 0.75rem;
+  border-radius: 8px;
+  text-align: left;
 }
 
 .summary-item i {
+  font-size: 1.2rem;
   color: #f59e0b;
-  font-size: 20px;
-  margin-top: 2px;
-}
-
-.summary-item div {
-  display: flex;
-  flex-direction: column;
 }
 
 .summary-item strong {
-  color: #1f2937;
+  display: block;
+  font-size: 0.85rem;
+  color: #1a1a2e;
 }
 
 .summary-item span {
-  font-size: 14px;
-  color: #6b7280;
+  font-size: 0.75rem;
+  color: #64748b;
 }
 
 .next-steps {
   text-align: left;
-  background: #f9fafb;
-  border-radius: 16px;
-  padding: 20px;
-  margin: 20px 0;
+  margin-bottom: 1.5rem;
 }
 
 .next-steps h4 {
-  color: #1f2937;
-  margin: 0 0 12px;
+  font-size: 0.9rem;
+  color: #1a1a2e;
+  margin: 0 0 0.5rem;
 }
 
 .next-steps ul {
@@ -1511,38 +1545,108 @@ export default {
 .next-steps li {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 0;
-  color: #4b5563;
-  font-size: 14px;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.next-steps li:last-child {
+  border-bottom: none;
 }
 
 .next-steps li i {
   color: #f59e0b;
-  font-size: 16px;
+  width: 20px;
+  text-align: center;
 }
 
-.btn-done {
-  padding: 12px 48px;
-  background: #f59e0b;
+/* ========== BUTTONS ========== */
+.step-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.btn-back {
+  background: none;
   border: none;
-  border-radius: 12px;
+  color: #64748b;
   cursor: pointer;
-  font-weight: 600;
-  color: white;
+  font-size: 0.9rem;
+  padding: 0.5rem 1rem;
   transition: all 0.3s;
-  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.btn-done:hover {
+.btn-back:hover {
+  color: #1a1a2e;
+}
+
+.btn-next,
+.btn-submit,
+.btn-done {
+  padding: 0.6rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-next {
+  background: #f59e0b;
+  color: white;
+}
+
+.btn-next:hover:not(:disabled) {
   background: #d97706;
   transform: translateY(-2px);
 }
 
-/* Responsive */
+.btn-next:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-submit {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: white;
+}
+
+.btn-submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+}
+
+.btn-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-done {
+  background: #10b981;
+  color: white;
+}
+
+.btn-done:hover {
+  background: #059669;
+  transform: translateY(-2px);
+}
+
+/* ========== RESPONSIVE ========== */
 @media (max-width: 768px) {
   .tour-modal {
-    padding: 24px 16px;
+    padding: 1.5rem;
+    max-height: 98vh;
   }
   
   .package-grid {
@@ -1553,31 +1657,57 @@ export default {
     grid-template-columns: 1fr;
   }
   
+  .booking-summary {
+    grid-template-columns: 1fr;
+  }
+  
   .step-indicator {
-    padding: 0 10px;
+    padding: 0;
+  }
+  
+  .step-indicator::before {
+    left: 20px;
+    right: 20px;
   }
   
   .step-label {
-    font-size: 10px;
+    font-size: 0.6rem;
+  }
+  
+  .calendar-day {
+    font-size: 0.75rem;
   }
   
   .step-actions {
-    flex-wrap: wrap;
-  }
-  
-  .btn-next {
-    margin-left: 0;
-    width: 100%;
-    justify-content: center;
+    flex-direction: column;
   }
   
   .btn-back {
+    order: 2;
+  }
+  
+  .btn-next,
+  .btn-submit {
     width: 100%;
     justify-content: center;
   }
+}
+
+@media (max-width: 480px) {
+  .tour-modal {
+    padding: 1rem;
+  }
   
-  .booking-summary {
-    grid-template-columns: 1fr;
+  .modal-header h2 {
+    font-size: 1.3rem;
+  }
+  
+  .calendar-day {
+    font-size: 0.65rem;
+  }
+  
+  .calendar-container {
+    padding: 0.5rem;
   }
 }
 </style>

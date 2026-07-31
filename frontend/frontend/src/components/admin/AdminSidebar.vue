@@ -1,5 +1,3 @@
-<!-- frontend/src/components/admin/AdminSidebar.vue -->
-
 <template>
   <aside 
     class="admin-sidebar" 
@@ -16,14 +14,10 @@
         <span v-if="!isCollapsed && !isAutoCollapsed" class="logo-text">Meru Dairy</span>
         <span v-if="isAutoCollapsed" class="logo-text-short">MD</span>
       </div>
-      <button @click="toggleCollapse" class="collapse-btn">
-        <i :class="isCollapsed ? 'fas fa-chevron-right' : 'fas fa-chevron-left'"></i>
-      </button>
     </div>
 
     <!-- Navigation -->
     <nav class="sidebar-nav">
-      <!-- Group by section -->
       <div v-for="(group, section) in groupedComponents" :key="section" class="nav-section">
         <span v-if="!isCollapsed && !isAutoCollapsed" class="nav-section-title">{{ section }}</span>
         
@@ -44,7 +38,6 @@
 
     <!-- Footer with User Info and Logout -->
     <div class="sidebar-footer">
-      <!-- User Info -->
       <div class="user-info">
         <div class="user-avatar">
           <i class="fas fa-user-circle"></i>
@@ -55,24 +48,22 @@
         </div>
       </div>
       
-      <!-- Logout Button -->
-      <button @click="handleLogout" class="logout-btn" :title="isCollapsed || isAutoCollapsed ? 'Logout' : ''">
+      <button @click="handleLogout" class="logout-btn">
         <i class="fas fa-sign-out-alt"></i>
         <span v-if="!isCollapsed && !isAutoCollapsed">Logout</span>
         <span v-if="isCollapsed || isAutoCollapsed" class="tooltip logout-tooltip">Logout</span>
       </button>
     </div>
 
-    <!-- Mobile Overlay -->
+    <!-- Mobile Overlay - Always rendered but only visible on mobile -->
     <div v-if="isMobileOpen" class="mobile-overlay" @click="closeMobile"></div>
   </aside>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import authService from '@/services/auth'
-import permissionService from '@/services/permissionService'
 
 const props = defineProps({
   components: {
@@ -99,7 +90,6 @@ const isTablet = ref(window.innerWidth >= 768 && window.innerWidth < 1024)
 // Group components by section
 const groupedComponents = computed(() => {
   const groups = {}
-  
   const sorted = [...props.components].sort((a, b) => (a.order || 0) - (b.order || 0))
   
   for (const comp of sorted) {
@@ -107,7 +97,6 @@ const groupedComponents = computed(() => {
     if (!groups[section]) groups[section] = []
     groups[section].push(comp)
   }
-  
   return groups
 })
 
@@ -121,14 +110,22 @@ const navigate = (key) => {
 const toggleCollapse = () => {
   if (isMobile.value) return
   isCollapsed.value = !isCollapsed.value
-  isAutoCollapsed.value = false
+  if (isCollapsed.value) {
+    isAutoCollapsed.value = false
+  }
+  emit('toggle', isCollapsed.value)
 }
 
-// Mobile methods
+//   Mobile methods with proper overlay handling
 const toggleMobile = () => {
   isMobileOpen.value = !isMobileOpen.value
   emit('toggle', isMobileOpen.value)
-  document.body.style.overflow = isMobileOpen.value ? 'hidden' : ''
+  
+  if (isMobileOpen.value) {
+    document.body.style.overflow = 'hidden'
+  } else {
+    document.body.style.overflow = ''
+  }
 }
 
 const openMobile = () => {
@@ -143,7 +140,6 @@ const closeMobile = () => {
   document.body.style.overflow = ''
 }
 
-// Handle logout
 const handleLogout = async () => {
   try {
     await authService.logout()
@@ -155,7 +151,6 @@ const handleLogout = async () => {
   }
 }
 
-// Handle window resize
 const handleResize = () => {
   const wasMobile = isMobile.value
   const wasTablet = isTablet.value
@@ -163,46 +158,48 @@ const handleResize = () => {
   isMobile.value = window.innerWidth < 768
   isTablet.value = window.innerWidth >= 768 && window.innerWidth < 1024
   
+  // Auto-collapse on tablet
   if (isTablet.value && !isCollapsed.value && !isMobile.value) {
     isAutoCollapsed.value = true
+    emit('toggle', true)
   } else if (!isTablet.value && isAutoCollapsed.value) {
     isAutoCollapsed.value = false
+    emit('toggle', false)
   }
   
-  if (wasMobile && !isMobile.value) {
+  // Close mobile menu on resize to desktop
+  if (wasMobile && !isMobile.value && isMobileOpen.value) {
     closeMobile()
   }
 }
 
-// Watch route changes to close mobile
 watch(() => route.path, () => {
-  if (isMobile.value) {
+  if (isMobile.value && isMobileOpen.value) {
     closeMobile()
   }
 })
 
-// Load user data
 const loadUser = () => {
   const userData = authService.getUser()
   user.value = userData
 }
 
-// Expose methods to parent
 defineExpose({
   isCollapsed,
-  isMobileOpen,
   isAutoCollapsed,
+  isMobileOpen,
+  toggleCollapse,
   toggleMobile,
   openMobile,
   closeMobile
 })
 
-// Lifecycle
 onMounted(() => {
   loadUser()
   
   if (isTablet.value) {
     isAutoCollapsed.value = true
+    emit('toggle', true)
   }
   
   window.addEventListener('resize', handleResize)
@@ -225,7 +222,7 @@ onBeforeUnmount(() => {
   border-right: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   flex-direction: column;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 1000;
   overflow: hidden;
   box-shadow: 2px 0 12px rgba(0, 0, 0, 0.15);
@@ -239,65 +236,79 @@ onBeforeUnmount(() => {
   width: 72px;
 }
 
-/* Mobile Styles */
+/* ========== MOBILE - Sidebar slides in/out ========== */
 @media (max-width: 768px) {
   .admin-sidebar {
     transform: translateX(-100%);
     width: 280px;
     box-shadow: 2px 0 20px rgba(0, 0, 0, 0.3);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
   
   .admin-sidebar.mobile-open {
     transform: translateX(0);
   }
   
-  .admin-sidebar.collapsed,
-  .admin-sidebar.auto-collapsed {
+  /* When mobile open, keep normal width */
+  .admin-sidebar.mobile-open.collapsed,
+  .admin-sidebar.mobile-open.auto-collapsed {
     width: 280px;
+    transform: translateX(0);
   }
   
-  .admin-sidebar.collapsed .nav-item,
-  .admin-sidebar.auto-collapsed .nav-item {
+  .admin-sidebar.mobile-open .nav-item {
     justify-content: flex-start;
   }
   
-  .admin-sidebar.collapsed .tooltip,
-  .admin-sidebar.auto-collapsed .tooltip {
+  .admin-sidebar.mobile-open .tooltip {
     display: none;
   }
   
-  .admin-sidebar.collapsed .logo-text,
-  .admin-sidebar.auto-collapsed .logo-text {
+  .admin-sidebar.mobile-open .logo-text {
     display: inline;
   }
   
-  .admin-sidebar.collapsed .logo-text-short,
-  .admin-sidebar.auto-collapsed .logo-text-short {
+  .admin-sidebar.mobile-open .logo-text-short {
     display: none;
   }
   
-  .admin-sidebar.collapsed .nav-section-title,
-  .admin-sidebar.auto-collapsed .nav-section-title {
+  .admin-sidebar.mobile-open .nav-section-title {
     display: block;
   }
   
-  .admin-sidebar.collapsed .user-details,
-  .admin-sidebar.auto-collapsed .user-details {
+  .admin-sidebar.mobile-open .user-details {
     display: flex;
   }
   
-  .admin-sidebar.collapsed .logout-btn span,
-  .admin-sidebar.auto-collapsed .logout-btn span {
+  .admin-sidebar.mobile-open .logout-btn span {
     display: inline;
   }
   
-  .admin-sidebar.collapsed .logout-btn .tooltip,
-  .admin-sidebar.auto-collapsed .logout-btn .tooltip {
+  .admin-sidebar.mobile-open .logout-btn .tooltip {
     display: none;
+  }
+  
+  /* Mobile overlay - now positioned outside the sidebar */
+  .mobile-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    z-index: -1;
+    animation: fadeIn 0.3s ease;
+    cursor: pointer;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
 }
 
-/* Tablet: auto-collapse */
+/* ========== TABLET: AUTO-COLLAPSE ========== */
 @media (min-width: 769px) and (max-width: 1024px) {
   .admin-sidebar:not(.collapsed):not(.mobile-open) {
     width: 72px;
@@ -343,34 +354,14 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Desktop: hide mobile overlay */
+/* ========== DESKTOP ========== */
 @media (min-width: 769px) {
   .mobile-overlay {
     display: none !important;
   }
 }
 
-.mobile-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-  z-index: -1;
-  animation: fadeIn 0.3s ease;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
+/* ========== SIDEBAR HEADER ========== */
 .sidebar-header {
   display: flex;
   align-items: center;
@@ -411,23 +402,7 @@ onBeforeUnmount(() => {
   display: none;
 }
 
-.collapse-btn {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: rgba(255, 255, 255, 0.7);
-  cursor: pointer;
-  padding: 6px 10px;
-  border-radius: 6px;
-  transition: all 0.3s ease;
-}
-
-.collapse-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.3);
-  transform: scale(1.05);
-}
-
+/* ========== NAVIGATION ========== */
 .sidebar-nav {
   flex: 1;
   overflow-y: auto;
@@ -515,6 +490,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
+/* ========== COLLAPSED STATE ========== */
 .collapsed .nav-item,
 .auto-collapsed .nav-item {
   justify-content: center;
@@ -532,6 +508,7 @@ onBeforeUnmount(() => {
   display: none;
 }
 
+/* ========== TOOLTIPS ========== */
 .tooltip {
   position: absolute;
   left: 60px;
@@ -566,7 +543,7 @@ onBeforeUnmount(() => {
   transform: translateY(-50%) translateX(4px);
 }
 
-/* Sidebar Footer */
+/* ========== SIDEBAR FOOTER ========== */
 .sidebar-footer {
   padding: 16px 20px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -617,7 +594,7 @@ onBeforeUnmount(() => {
   font-size: 28px;
 }
 
-/* Logout Button */
+/* ========== LOGOUT BUTTON ========== */
 .logout-btn {
   display: flex;
   align-items: center;
@@ -697,5 +674,10 @@ onBeforeUnmount(() => {
   border-right: 6px solid #1e293b;
   border-top: 6px solid transparent;
   border-bottom: 6px solid transparent;
+}
+
+.logout-btn:hover .logout-tooltip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(4px);
 }
 </style>

@@ -1,4 +1,3 @@
-<!-- frontend/src/layouts/AdminLayout.vue -->
 <template>
   <div class="admin-layout">
     <!-- Sidebar -->
@@ -11,14 +10,15 @@
     />
 
     <!-- Main Content -->
-    <div class="main-content" :class="{ 'sidebar-open': isMobileSidebarOpen }">
+    <div class="main-content" :class="{ 'sidebar-collapsed': isSidebarCollapsed }">
       <!-- Navbar -->
       <AdminNavbar 
         :user="user" 
         @toggle-sidebar="toggleSidebar"
+        :sidebar-collapsed="isSidebarCollapsed"
       />
 
-      <!-- ✅ Content with fade transition using slot props -->
+      <!-- Content with fade transition -->
       <div class="content-area">
         <router-view v-slot="{ Component }">
           <Transition name="fade" mode="out-in">
@@ -43,7 +43,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import authService from '@/services/auth'
 import permissionService from '@/services/permissionService'
@@ -57,6 +57,7 @@ const user = ref(null)
 const userComponents = ref([])
 const activeComponent = ref('overview')
 const isMobileSidebarOpen = ref(false)
+const isSidebarCollapsed = ref(false)
 const isMobile = ref(window.innerWidth < 768)
 const isLoading = ref(true)
 
@@ -71,8 +72,6 @@ const loadUserComponents = async () => {
     userComponents.value = components
     
     const userRole = permissionService.getUserRole()
-    console.log('📋 Current User Role:', userRole)
-    console.log('📦 Available Components:', components.map(c => c.key))
     
     if (components.length > 0) {
       const currentTab = route.query.tab
@@ -120,12 +119,17 @@ const toggleSidebar = () => {
     }
   } else {
     if (sidebarRef.value) {
-      sidebarRef.value.isCollapsed = !sidebarRef.value.isCollapsed
+      sidebarRef.value.toggleCollapse()
+      // Update the collapsed state
+      isSidebarCollapsed.value = sidebarRef.value.isCollapsed || sidebarRef.value.isAutoCollapsed
     }
   }
 }
 
 const handleSidebarToggle = (isOpen) => {
+  if (typeof isOpen === 'boolean' && !isMobile.value) {
+    isSidebarCollapsed.value = isOpen
+  }
   isMobileSidebarOpen.value = isOpen
 }
 
@@ -138,6 +142,11 @@ const handleResize = () => {
     if (sidebarRef.value) {
       sidebarRef.value.closeMobile()
     }
+  }
+  
+  // Update collapsed state on resize
+  if (!isMobile.value && sidebarRef.value) {
+    isSidebarCollapsed.value = sidebarRef.value.isCollapsed || sidebarRef.value.isAutoCollapsed
   }
 }
 
@@ -168,11 +177,25 @@ onMounted(() => {
   loadUserComponents()
   window.addEventListener('resize', handleResize)
   window.addEventListener('storage', handleComponentReload)
+  
+  //   Start session monitoring
+  if (authService.isAuthenticated()) {
+    sessionService.init()
+  }
+  
+  // Set initial collapsed state
+  nextTick(() => {
+    if (sidebarRef.value) {
+      isSidebarCollapsed.value = sidebarRef.value.isCollapsed || sidebarRef.value.isAutoCollapsed
+    }
+  })
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)
   window.removeEventListener('storage', handleComponentReload)
+  //   Stop session monitoring
+  sessionService.stop()
 })
 </script>
 
@@ -180,29 +203,35 @@ onBeforeUnmount(() => {
 .admin-layout {
   display: flex;
   min-height: 100vh;
-  background: #f8fafc;
+  background: #f1f5f9;
+  position: relative;
 }
 
+/* ========== MAIN CONTENT ========== */
 .main-content {
   flex: 1;
   display: flex;
   flex-direction: column;
-  margin-left: 280px;
-  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   min-height: 100vh;
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  margin-left: 280px; /* Default sidebar width */
+  width: calc(100% - 280px);
 }
 
-.main-content.sidebar-open {
-  margin-left: 0;
+/*   When sidebar is collapsed, content expands */
+.main-content.sidebar-collapsed {
+  margin-left: 72px;
+  width: calc(100% - 72px);
 }
 
 .content-area {
   flex: 1;
-  padding: 24px;
-  background: #f8fafc;
+  padding: 24px 32px;
+  max-width: 100%;
+  transition: all 0.3s ease;
 }
 
-/* Fade Transition */
+/* ========== FADE TRANSITIONS ========== */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.3s ease;
@@ -213,9 +242,8 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
-/* Skeleton Loading */
 .content-loading {
-  animation: pulse 1.5s ease-in-out infinite;
+  padding: 20px;
 }
 
 .skeleton-grid {
@@ -225,36 +253,52 @@ onBeforeUnmount(() => {
 }
 
 .skeleton-card {
-  background: white;
+  background: #f1f5f9;
   border-radius: 12px;
   padding: 1.5rem;
   height: 150px;
-  border: 1px solid #e5e7eb;
+  animation: pulse 1.5s ease-in-out infinite;
 }
 
 .skeleton-line {
-  height: 14px;
+  height: 12px;
   background: #e2e8f0;
   border-radius: 6px;
   margin-bottom: 0.75rem;
 }
 
-.skeleton-line:last-child {
-  margin-bottom: 0;
-}
-
 @keyframes pulse {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+  50% { opacity: 0.5; }
 }
 
+/* ========== RESPONSIVE ========== */
 @media (max-width: 768px) {
   .main-content {
-    margin-left: 0 !important;
+    margin-left: 0;
+    width: 100%;
+  }
+  
+  .main-content.sidebar-collapsed {
+    margin-left: 0;
+    width: 100%;
   }
   
   .content-area {
     padding: 16px;
+  }
+}
+
+/* Tablet: content adjusts when sidebar auto-collapses */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .main-content {
+    margin-left: 72px;
+    width: calc(100% - 72px);
+  }
+  
+  .main-content.sidebar-collapsed {
+    margin-left: 72px;
+    width: calc(100% - 72px);
   }
 }
 </style>

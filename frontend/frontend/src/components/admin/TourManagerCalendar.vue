@@ -163,9 +163,9 @@ import axios from 'axios'
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay } from 'date-fns'
 import BookingDetail from '@/components/tours/BookingDetail.vue'
 
-// ============================================================
+ 
 // STATE
-// ============================================================
+ 
 const calendarEl = ref(null)
 let calendarInstance = null
 const loading = ref(false)
@@ -179,9 +179,9 @@ const selectedBooking = ref(null)
 const showBlockModal = ref(false)
 const blockReason = ref('')
 
-// ============================================================
+ 
 // COMPUTED
-// ============================================================
+ 
 const availableDays = computed(() => {
   return Object.values(availabilityData.value).filter(d => !d.is_blocked).length
 })
@@ -190,9 +190,9 @@ const blockedDays = computed(() => {
   return Object.values(availabilityData.value).filter(d => d.is_blocked).length
 })
 
-// ============================================================
+ 
 // METHODS
-// ============================================================
+ 
 
 const loadPackages = async () => {
   try {
@@ -413,7 +413,8 @@ const loadBookingsForMonth = async () => {
   }
 }
 
-//   Load bookings for a specific date when clicked
+
+
 const loadBookingsForDate = async (dateStr) => {
   try {
     const response = await axios.get('/api/admin/tour/bookings', {
@@ -425,24 +426,25 @@ const loadBookingsForDate = async (dateStr) => {
     })
     const bookings = response.data.bookings || []
     
-    //   Update the bookings for this date
+    // ✅ Update the bookings for this date
     bookingsByDate.value[dateStr] = bookings
     
-    //   Update selected date with bookings
+    // ✅ Update selected date with bookings
     if (selectedDate.value && format(selectedDate.value.date, 'yyyy-MM-dd') === dateStr) {
       selectedDate.value.bookings = bookings
     }
     
-    //   Update calendar events
+    // ✅ Update calendar events
     updateCalendarEvents()
-    
     
     return bookings
     
   } catch (error) {
+    console.error('Error loading bookings for date:', error)
     return []
   }
 }
+
 
 const refreshCalendar = () => {
   availabilityData.value = {}
@@ -463,7 +465,7 @@ const confirmBlock = async () => {
   if (!selectedDate.value || !blockReason.value.trim()) return
   
   try {
-    await axios.put('/api/tour/admin/availability', {
+    await axios.put('/api/admin/tour/admin/availability', {
       package_id: selectedPackageId.value,
       date: format(selectedDate.value.date, 'yyyy-MM-dd'),
       is_blocked: true,
@@ -484,7 +486,7 @@ const unblockDate = async () => {
   if (!confirm(`Unblock ${formatFullDate(selectedDate.value.date)}?`)) return
   
   try {
-    await axios.put('/api/tour/admin/availability', {
+    await axios.put('/api/admin/tour/admin/availability', {
       package_id: selectedPackageId.value,
       date: format(selectedDate.value.date, 'yyyy-MM-dd'),
       is_blocked: false
@@ -519,18 +521,18 @@ const handlePackageChange = () => {
   }, 300)
 }
 
-// ============================================================
+ 
 // WATCHERS
-// ============================================================
+ 
 watch(selectedPackageId, (newVal) => {
   if (newVal) {
     handlePackageChange()
   }
 })
 
-// ============================================================
+ 
 // LIFECYCLE
-// ============================================================
+ 
 onMounted(async () => {
   await loadPackages()
   await nextTick()
